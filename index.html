@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Advent">
-<!--BOOT--><script>window.__BUILD="20261202-0754-7191178";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
+<!--BOOT--><script>window.__BUILD="20261202-1732-5167241";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
 <style>
 /* ---- css/ui.css ---- */
 /*
@@ -1133,7 +1133,10 @@ button { border-radius: 0; }
 .brew__safe { display: flex; align-items: center; gap: 8px; font-size: var(--text-small); color: var(--pine); }
 
 .sealedby { display: flex; flex-direction: column; gap: 10px; }
-.sealedby__faces { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 4px; }
+/* Six in a row. Each column is as wide as its face or its name, whichever is wider, and the
+   room left over is shared out between the columns. Equal columns let two long names side by
+   side (Steven, Shervin) spill into each other on a narrow phone; these cannot. */
+.sealedby__faces { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 10px 6px; }
 .sealedby__who { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; font-size: var(--text-small); line-height: 1.1; color: var(--latte); text-align: center; }
 .sealedby__who .face { --px: 2px; }
 .sealedby__who > span:last-child { white-space: nowrap; }
@@ -1427,11 +1430,17 @@ button { border-radius: 0; }
 .compose .textarea { flex: 1 1 auto; width: auto; min-width: 0; min-height: 52px; height: 52px; max-height: 148px; padding: 10px 12px 12px; resize: none; line-height: 1.2; }
 .compose .iconbtn { width: 48px; height: 48px; }
 
-.daynav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0; margin-top: 4px; }
+.daynav { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0; margin-top: 4px; }
 .daynav > :first-child { justify-self: start; }
 .daynav > :last-child { justify-self: end; }
 .daynav .btn { --btn-bg: var(--mocha); --btn-fg: var(--cream); --btn-lip: #5a3626; gap: 6px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
 .daynav .btn--gold { --btn-bg: var(--gold); --btn-fg: var(--ink); --btn-lip: var(--gold-deep); }
+/* Doc the cat at the free end of that row, his paws on the line the buttons' edges stand on. He
+   lies on top of the row (no button moves for him) and 40-app.js shows him only where he stands
+   clear of every button. Decoration: he takes no taps. */
+.daynav__cat { position: absolute; bottom: 0; line-height: 0; pointer-events: none; }
+.daynav__cat--left { left: 0; }
+.daynav__cat--right { right: 0; }
 
 /* ------------------------------------------------------------------ 15 motion */
 
@@ -1454,7 +1463,10 @@ button { border-radius: 0; }
   .daytabs { padding-left: 8px; padding-right: 8px; }
   .daytab { gap: 5px; }
   .daytab__badge { padding-left: 4px; padding-right: 3px; }
-  .sealedby__faces { gap: 0 2px; }
+}
+/* Narrower still: six names in one row would stand shoulder to shoulder, so two rows of three. */
+@media (max-width: 359px) {
+  .sealedby__faces { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: normal; }
 }
 
 /* A short window: a phone on its side, or with the keyboard up. The header scrolls away with the
@@ -2909,15 +2921,13 @@ if (typeof window !== 'undefined') {
   })();
 
   /* ================================================================== CATS */
-  // Drawn once in "role" letters and recoloured: X outline, A coat, T body stripes, H head markings,
-  // P head patches, W pale fur, Q fluff, Y tail fur, Z tail bands, U tail tip, E eyes, N nose and ears.
-  // The tail has its own letters because Biz's is grey from root to tip, while Doc's matches his coat.
+  // Two cats, two drawings. Both are 26x20 in every pose and stand on the same baseline (paws on row 18).
   var CATS = ['doc', 'biz'];
   (function () {
-    var COAT = {
-      doc: { X: 'r', A: 'm', T: 'e', H: 'e', P: 'm', W: 'l', Y: 'm', Z: 'e', U: 'c', E: 'g', N: 'o', Q: 'c' },
-      biz: { X: 'r', A: 'F', T: 'C', H: 'F', P: 'y', W: 'F', Y: 'y', Z: 'y', U: 'y', E: 'G', N: 'o', Q: 'C' }
-    };
+    // Biz is drawn in "role" letters and recoloured: X outline, A coat, T body stripes, H head markings,
+    // P head patches, W pale fur, Q fluff, Y tail fur, Z tail bands, U tail tip, E eyes, N nose and ears.
+    // The tail has its own letters because it is grey from root to tip, whatever the coat around it.
+    var BIZ = { X: 'r', A: 'F', T: 'C', H: 'F', P: 'y', W: 'F', Y: 'y', Z: 'y', U: 'y', E: 'G', N: 'o', Q: 'C' };
     var SIT = [
       '..........................',
       '...X.........X............',
@@ -2963,6 +2973,58 @@ if (typeof window !== 'undefined') {
       '...XAAAAAAAAAAAAAAAX......',
       '...XXXXXXXXXXXXXXXXX......'
     ];
+
+    // Doc is a long-haired brown tabby with a drawing of his own, straight in palette letters: a mocha coat with
+    // espresso stripes, a hazel face with caramel cheek ruffs, pale tufts in the ears, big amber eyes, a pink
+    // nose, a white muzzle and chin, a white bib and white mittens.
+    var DOC_SIT = [
+      '..........................',
+      '..r...........r...........',
+      '.rlr.........rlr..........',
+      '.rllr.......rllr..........',
+      '.rmlmrrrrrrrmlmr..........',
+      '.rmmmhehehehmmmr..........',
+      '.rmmhhehehehhmmr..........',
+      'rmhGkGhhhhhGkGhmr.........',
+      'rchGGGhhhhhGGGhcr.........',
+      '.rcehhcFoFchhecr..........',
+      'rlchhhFFFFFhhhclr.........',
+      'rlcehhlFFFlhheclr.........',
+      'rclrmclllllcmrlcr.........',
+      '.rrmcFFFFFFFcmrr..........',
+      '.reeFFFFFFFFFeer..........',
+      'rmmmmcFFFFFcmmmmr.........',
+      'reeemmmFFFmmmeeer.........',
+      'rmmrFFFrmrFFFrmmmr........',
+      'remrFFFrmrFFFrmemr........',
+      '.rrrrrrrrrrrrrrrr.........'
+    ];
+    // a big plume with a ragged edge, flicking at the tip
+    var DOC_TAIL = [
+      ['____rrr___', '___rchhrr_', '___rhhhhcr', '___rmmmhr_', '___reeemhr', '___rmmmhr_', '__rmmmmhr_', '__reeemr__', 'rrrmmmmr__', 'mmmmmmr___', 'meemmr____', '_mmmr_____', '_mmr______', '_rr_______'],
+      ['__rrr_____', '_rchhrr___', '__rhhhhcr_', '___rmmmhr_', '___reeemhr', '___rmmmhr_', '__rmmmmhr_', '__reeemr__', 'rrrmmmmr__', 'mmmmmmr___', 'meemmr____', '_mmmr_____', '_mmr______', '_rr_______']
+    ];
+    // the last row is a wisp of belly fur; it hangs in the one column no leg ever covers
+    var DOC_WALK = [
+      '..........................',
+      '..rrr.....................',
+      '.rchhr..........r.....r...',
+      'rchhhhr........rlr...rlr..',
+      'rmmmmhhr.......rlmrrrmlr..',
+      '.reeemhr.......rmehehemr..',
+      'rmmmmmhr......rmGkhehGkmr.',
+      '.reeemr.......rcGGhhhGGcr.',
+      '.rmmmhr....rrrrcchFoFhccr.',
+      '..reemrrrrrmhcrchFFFFFhcr.',
+      '..rmmmemmemmemmlchFFFhclr.',
+      '..rmmmemmemmemmecllrrrrr..',
+      '..rmmhemhemhemmhFFFFr.....',
+      '...rmmmmmmmmmmmmcFFr......',
+      '...rhchhchhchhchhCFr......',
+      '...rrrrrrrrcrrrrrrrr......',
+      '...........r..............'
+    ];
+
     // four legs per step: [x, lift]; a lifted leg is one pixel shorter and one pixel forward
     var LEGS = [
       [[3, 0], [7, 1], [12, 1], [16, 0]],
@@ -2970,21 +3032,32 @@ if (typeof window !== 'undefined') {
       [[3, 1], [7, 0], [12, 0], [16, 1]],
       [[3, 0], [7, 0], [12, 0], [16, 0]]
     ];
-    function walk(i) {
-      var g = put(blank(26, 20), 0, i % 2, WALK), top = 15 + i % 2;
-      LEGS[i].forEach(function (leg) {
-        var x = leg[0] + leg[1], end = 19 - leg[1];
-        for (var y = top; y < end; y++) g = put(g, x, y, [y >= end - 1 ? 'XWX' : 'XAX']);
-        g = put(g, x, end, ['XXX']);
+    // leg(n, up) is the three pixels of leg n (0 and 1 are the hind legs) at up rows above the ground; 0 is the sole
+    function walk(body, i, leg) {
+      var g = put(blank(26, 20), 0, i % 2, body), top = 15 + i % 2;
+      LEGS[i].forEach(function (l, n) {
+        var x = l[0] + l[1], end = 19 - l[1];
+        for (var y = top; y <= end; y++) g = put(g, x, y, [leg(n, end - y)]);
       });
       return g;
     }
-    CATS.forEach(function (id) {
-      var sit = [0, 1].map(function (t) { return swap(put(SIT, 16, 6, TAIL[t]), COAT[id]); });
-      var shut = swap(['AA', 'XX'], COAT[id]);
-      def('cat-' + id, { frames: sit, seq: [[0, 10], [1, 2], [0, 6], [1, 2]], blink: [[3, 7, shut], [12, 7, shut]] });
-      def('cat-' + id + ':walk', { frames: [0, 1, 2, 3].map(function (i) { return swap(walk(i), COAT[id]); }), ticks: 1 });
+    function bizLeg(n, up) { return up === 0 ? 'XXX' : up === 1 ? 'XWX' : 'XAX'; }
+    // white mittens: the front paws are white one row higher than the hind ones
+    function docLeg(n, up) { return up === 0 ? 'rrr' : up === 1 || (up === 2 && n > 1) ? 'rFr' : 'rmr'; }
+
+    var docShut = ['hhh', 'eee'];
+    def('cat-doc', {
+      frames: [0, 1].map(function (t) { return put(DOC_SIT, 16, 6, DOC_TAIL[t]); }),
+      seq: [[0, 10], [1, 2], [0, 6], [1, 2]], blink: [[3, 7, docShut], [11, 7, docShut]]
     });
+    def('cat-doc:walk', { frames: [0, 1, 2, 3].map(function (i) { return walk(DOC_WALK, i, docLeg); }), ticks: 1 });
+
+    var bizShut = swap(['AA', 'XX'], BIZ);
+    def('cat-biz', {
+      frames: [0, 1].map(function (t) { return swap(put(SIT, 16, 6, TAIL[t]), BIZ); }),
+      seq: [[0, 10], [1, 2], [0, 6], [1, 2]], blink: [[3, 7, bizShut], [12, 7, bizShut]]
+    });
+    def('cat-biz:walk', { frames: [0, 1, 2, 3].map(function (i) { return swap(walk(WALK, i, bizLeg), BIZ); }), ticks: 1 });
   })();
   /* ================================================================== ENGINE */
   var TICK = 125;            // one shared timer, 8 ticks a second
@@ -8066,6 +8139,7 @@ var App = (function () {
 
   var MESSAGES = {
     offline: 'Could not reach the coffee shop. Check your connection and try again.',
+    noanswer: 'No answer from the coffee shop. Try again in a moment.',
     server: 'The coffee shop\'s back room hit a snag. It is not your connection. Try again in a minute, and tell Ben if it keeps happening.',
     slow: 'The coffee shop is taking too long to answer. Try again in a moment.',
     locked_day: 'That door is not open yet.',
@@ -8082,11 +8156,23 @@ var App = (function () {
     return window.Backend || null;
   }
 
-  // Backend keeps the raw reason of a failure in err.detail. These mean the request arrived and
-  // something went wrong on the server's side (a mis-pasted file, a missing sheet, a quota).
+  // Does the browser itself say that this device has no network? Only its "no" is worth
+  // anything: "yes" just means that some network is attached, not that it leads anywhere.
+  function browserOffline() {
+    try { return !!window.navigator && window.navigator.onLine === false; } catch (e) { return false; }
+  }
+
+  // Backend keeps the raw reason of a failure in err.detail. Was this one the server's doing
+  // rather than the connection's? Yes when an answer did arrive and it was a bad one: an error
+  // from the script (a missing sheet, a busy lock), an error page or status from Google
+  // ('http_500' and the like), something that is not an answer at all ('bad_response'). And yes
+  // when half a minute went by without one ('timeout': the sheet can be that slow to wake),
+  // unless the browser says it is offline, which settles it the other way.
   function isServerFault(err) {
     var detail = err && err.detail;
-    return !!err && err.code === 'offline' && (detail === 'server_error' || detail === 'bad_response' || detail === 'no_sheet' || detail === 'busy');
+    if (!err || err.code !== 'offline' || typeof detail !== 'string') return false;
+    if (detail === 'server_error' || detail === 'bad_response' || detail === 'no_sheet' || detail === 'busy' || detail.indexOf('http_') === 0) return true;
+    return detail === 'timeout' && !browserOffline();
   }
 
   function isDemo() {
@@ -8095,13 +8181,14 @@ var App = (function () {
   }
 
   var api = {
-    // Plain words for a failure. `detail` (Backend's raw reason) tells a server-side fault and a
-    // timeout from a bad connection.
+    // Plain words for a failure. `detail` (Backend's raw reason) tells a fault on the server's
+    // side and a slow answer from a call that never got anywhere. The connection is blamed only
+    // when the browser itself says it is offline: with a network attached, "no answer" is all
+    // that is known, and that is all that is said.
     message: function (code, detail) {
       if (code && code !== 'offline' && MESSAGES[code]) return MESSAGES[code];
-      if (isServerFault({ code: 'offline', detail: detail })) return MESSAGES.server;
-      if (detail === 'timeout') return MESSAGES.slow;
-      return MESSAGES.offline;
+      if (isServerFault({ code: 'offline', detail: detail })) return detail === 'timeout' ? MESSAGES.slow : MESSAGES.server;
+      return browserOffline() ? MESSAGES.offline : MESSAGES.noanswer;
     },
 
     // api.call('getDay', ['ben', 3], { quiet: true }) -> Promise. Failures always arrive as an
@@ -8198,6 +8285,10 @@ var App = (function () {
    *              as an empty shell, a blank white page.
    *   'none'     nowhere (a page opened from disk inside a frame may not touch its address).
    * Config.BACK_BUTTON ('hash', 'history' or 'none') overrides the choice; 'auto' is the above.
+   * Either way the first route of a visit REPLACES the entry the page arrived with and every
+   * later one is added: the first screen is one entry, so Back on it leaves the app. (In 'hash'
+   * mode that one write is history.replaceState on the hash alone, see replaceHash(); nothing
+   * here ever calls pushState.)
    */
   function insideAppsScript() {
     try { return !!(window.google && window.google.script && window.google.script.run); } catch (e) { return false; }
@@ -8236,9 +8327,22 @@ var App = (function () {
     return 'hash';
   })();
   var pushed = null;                                       // the route last handed to google.script.history
+  var routeWritten = false;                                // has this visit's first route been mirrored yet?
 
   function routeHash() {
     return '/' + state.screen + (state.screen === 'day' ? '/' + state.day : '');
+  }
+
+  // Put this hash on the history entry the page is on, without adding an entry. Only the part
+  // after the # changes, which every kind of page may do to its own address (a file, a sandboxed
+  // frame), and nothing is loaded. Where it is refused all the same, the caller's plain hash
+  // write does the job the old way, with one entry more.
+  function replaceHash(want) {
+    try {
+      var hst = window.history;
+      if (!hst || typeof hst.replaceState !== 'function') return;
+      hst.replaceState(hst.state, '', String(window.location.href).replace(/#.*$/, '') + want);
+    } catch (e) { /* not here: see above */ }
   }
 
   // Where this person was a moment ago, for a reload inside a page whose address cannot say.
@@ -8251,9 +8355,16 @@ var App = (function () {
     rememberRoute();
     if (routeMode === 'hash') {
       var want = '#' + routeHash();
+      // The first route of a visit takes the place of the entry the page arrived with (the bare
+      // address) instead of being stacked on top of it: one entry for the first screen, so the
+      // first press of Back leaves the app rather than doing nothing. Every later route is a new
+      // entry, as it always was.
+      var first = !routeWritten;
+      routeWritten = true;
       try {
         if (window.location.hash !== want) {
-          window.location.hash = want;
+          if (first) replaceHash(want);
+          if (window.location.hash !== want) window.location.hash = want;
           if (window.location.hash !== want) routeMode = 'none';
         }
       } catch (e) {
@@ -9919,17 +10030,67 @@ var App = (function () {
 
     var prevBtn = day > 1 ? ui.button('Day ' + (day - 1), { small: true, icon: 'arrow-left', iconPx: 16, test: 'daynav-prev', onClick: function () { go({ screen: 'day', day: day - 1 }); } }) : h('span');
     var nextBtn = day < DAYS ? ui.button('Day ' + (day + 1), { small: true, iconAfter: 'arrow-right', iconPx: 16, test: 'daynav-next', onClick: function () { go({ screen: 'day', day: day + 1 }); } }) : h('span');
+    // Doc, the owner's other cat, sits at the end of that row that has no button: the bottom left
+    // corner on day 1, the bottom right one on the newest day and on the last. He is decoration
+    // (hidden from screen readers, no tab stop, no taps) and lies on top of the row, so no button
+    // ever moves for him. seatDoc() decides whether he may be seen at all.
+    var DOC_SCALE = 3;                                         // 78 by 60 px: a little taller than the buttons he sits beside
+    var DOC_CLEAR = 16;
+    var doorsKnown = false;                                    // has the calendar said whether the next door is open?
+    var docSide = day <= 1 ? 'left' : 'right';
+    var docCat = art.cat('doc', { scale: DOC_SCALE, flip: docSide === 'right' });     // his tail towards the middle
+    var docSeat = docCat ? h('span', { class: 'daynav__cat daynav__cat--' + docSide, 'aria-hidden': 'true', hidden: true, test: 'daynav-doc' }, docCat) : null;
     var onward = h('nav', { class: 'daynav', 'aria-label': 'Other days' },
       prevBtn,
       ui.button('Calendar', { small: true, kind: 'gold', test: 'daynav-cal', onClick: function () { go({ screen: 'calendar' }); } }),
+      docSeat,                                                 // not first, not last: the stylesheet pins those two to the ends
       nextBtn);
+    // He is seen only where he stands clear of every button on offer (DOC_CLEAR px from a button's
+    // box, 4 of which are the button's own pixel edge). With both neighbours on offer, or on a
+    // window too narrow for that, he stays away rather than squeeze in. Measured, not assumed:
+    // the labels grow with the day number and with the font that happens to be loaded.
+    function seatDoc() {
+      if (!docSeat || gone) return;
+      var room = false;
+      try {
+        var size = art.size('doc') || { w: 26, h: 20 };
+        var nav = onward.getBoundingClientRect();
+        var x0 = docSide === 'left' ? nav.left : nav.right - size.w * DOC_SCALE;
+        var x1 = x0 + size.w * DOC_SCALE;
+        room = nav.width > 0 && x0 >= nav.left && x1 <= nav.right;
+        // the right end is where "Day N+1" goes: not his until it is known that the door is still shut
+        if (docSide === 'right' && day < DAYS && !doorsKnown) room = false;
+        var buttons = onward.querySelectorAll('button');
+        for (var i = 0; i < buttons.length; i++) {
+          var r = buttons[i].getBoundingClientRect();
+          if (!(r.width > 0)) continue;                        // not on offer: the next door is still shut
+          if (r.left < x1 + DOC_CLEAR && r.right > x0 - DOC_CLEAR) room = false;
+        }
+      } catch (e) {
+        room = false;
+      }
+      if (room === !docSeat.hidden) return;
+      docSeat.hidden = !room;
+      try {
+        if (room) docCat.play();                               // his sitting loop (asked for without animation when motion is unwanted, so then this does nothing)
+        else docCat.stop();
+      } catch (e) { /* a still cat is fine */ }
+    }
     // the way to the next day is only offered once that door is open
     function paintOnward(season) {
       if (day < DAYS) nextBtn.hidden = !(season && day + 1 <= season.unlockedThrough);
+      if (season) doorsKnown = true;
+      seatDoc();
     }
-    paintOnward(ctx.season || data.season);
 
     add(host, [tabBar, byId.coffee.el, byId.notes.el, byId.chat.el, onward]);
+    if (docCat) { try { docCat.stop(); } catch (e) { /* fine */ } }                    // nothing ticks until he is seated
+    paintOnward(ctx.season || data.season);
+    listen(window, 'resize', seatDoc);
+    try {
+      // the real font can arrive after the first layout and make the buttons a little wider or narrower
+      if (doc.fonts && doc.fonts.ready && doc.fonts.ready.then) doc.fonts.ready.then(seatDoc, function () { /* stay as seated */ });
+    } catch (e) { /* stay as seated */ }
 
     // ---- the coffee, and the map with everybody's pin
     function dropBoard() {
