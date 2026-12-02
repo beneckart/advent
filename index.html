@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Advent">
-<!--BOOT--><script>window.__BUILD="20261202-1732-5167241";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
+<!--BOOT--><script>window.__BUILD="20261202-1955-05c6c21";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
 <style>
 /* ---- css/ui.css ---- */
 /*
@@ -31,7 +31,7 @@
  *   1 tokens   2 base   3 layout   4 text   5 panel + card   6 buttons   7 fields + chips
  *   8 slider   9 badge + ribbon   10 header   11 layers: sheet, dialog, toast
  *   12 loading + offline   13 pixel art helpers + ambience   14 screens (who, calendar, day:
- *   form, reveal, after sealing)   15 motion
+ *   form, reveal, after sealing, scores, the scoreboard)   15 motion
  */
 
 /* ------------------------------------------------------------------ 1 tokens */
@@ -1442,6 +1442,195 @@ button { border-radius: 0; }
 .daynav__cat--left { left: 0; }
 .daynav__cat--right { right: 0; }
 
+
+/* ---- how close were we? (a sealed day's scores, in the coffee section under the coffee card) ---- */
+
+.scores { padding: 16px 12px 12px; }
+.scores .panel__title { margin: 0 4px 6px; }
+.scores__intro { margin: 0 4px 12px; font-size: var(--text-small); line-height: 1.2; color: var(--mocha); }
+.scores__sofar, .scores__tie { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; font-size: var(--text-small); line-height: 1.2; color: var(--roast); }
+.scores__sofar > canvas, .scores__tie > canvas, .scores__sofar > .fallback-icon, .scores__tie > .fallback-icon { flex: 0 0 auto; }
+.scores__tie { font-size: var(--text); color: var(--cranberry); }
+.scorelist { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.scorerow {                          /* one person: face, name, score, the bar, the pairs */
+  --edge: var(--mocha);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: var(--px);
+  padding: 10px 12px 12px;
+  background: var(--foam);
+  box-shadow: var(--bars);
+  min-width: 0;
+}
+.scorerow.is-me { --edge: var(--ink); background: #fffdf4; box-shadow: inset 0 0 0 var(--px) #f3dfae, var(--bars); }
+.scorerow__head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.scorerow__head .face { --px: 2px; }
+.scorerow__who { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.scorerow__name { font-size: var(--text-big); line-height: 1.1; overflow-wrap: anywhere; }
+.scorerow__mark { display: inline-flex; line-height: 0; }
+.scorerow__num { flex: 0 0 auto; font-size: var(--text-big); line-height: 1; }
+.scorerow.is-top .scorerow__num { color: var(--cranberry); }
+.scorerow__none { font-size: var(--text-small); line-height: 1.3; color: var(--mocha); }
+.scorerow__closest { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0; }
+.scorerow__lead { margin-right: 6px; }
+
+.scorebar {                          /* a score from 0 to 1, as a pixel bar */
+  --edge: var(--mocha);
+  position: relative;
+  display: block;
+  height: 16px;
+  margin: var(--px);
+  background: #ead9b9;
+  box-shadow: var(--bars);
+}
+.scorebar__fill { display: block; height: 100%; background: var(--caramel); box-shadow: inset 0 var(--px) 0 0 #c9955f; }
+.scorebar--me .scorebar__fill { background: var(--berry); box-shadow: inset 0 var(--px) 0 0 #c95a66; }
+.scorebar--top .scorebar__fill { background: var(--gold); box-shadow: inset 0 var(--px) 0 0 #f5d27f; }
+
+.fpairs { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--text-small); line-height: 1.3; }
+.fpair { display: flex; flex-wrap: wrap; align-items: center; gap: 0; color: var(--ink); }
+.fpair__arrow { display: inline-flex; margin: 0 6px; line-height: 0; color: var(--caramel); }
+.fpair__theirs { color: var(--pine); }
+.fpair.is-faint, .fpair.is-faint .fpair__theirs { color: #a08670; }
+.fpair.is-faint .fpair__arrow { color: #cdb795; }
+.scorerow__none .fpair__theirs { color: var(--pine); }
+
+.scorehis { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.scorehi { display: flex; align-items: center; gap: 10px; margin: 0 var(--px); padding: 8px 10px 10px; background: #f8e9c6; box-shadow: 0 0 0 var(--px) #e3cfab; min-width: 0; }
+.scorehi__art { flex: 0 0 auto; line-height: 0; }
+.scorehi__faces { display: flex; }
+.scorehi__faces .face { --px: 2px; }
+.scorehi__faces .face + .face { margin-left: -4px; }
+.scorehi__k { font-size: var(--text-small); line-height: 1.2; color: var(--mocha); }
+.scorehi__v { font-size: var(--text); line-height: 1.2; overflow-wrap: anywhere; }
+.scorehi__note { color: var(--cranberry); }
+.scorehi__s { font-size: var(--text-small); line-height: 1.2; color: var(--mocha); }
+
+.scorehow { margin: 10px 4px 4px; }
+.scorehow__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--roast);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.scorehow__toggle > span:last-child { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.scorehow__body { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; font-size: var(--text-small); line-height: 1.3; color: var(--roast); }
+.scorehow__body[hidden] { display: none; }
+
+.scorewait { display: flex; align-items: center; gap: 12px; margin: 0 var(--px) 12px; padding: 12px; background: var(--foam); box-shadow: 0 0 0 var(--px) #e3cfab; color: var(--roast); }
+.scorewait__art { flex: 0 0 auto; line-height: 0; }
+.scorewait .loading__dots { margin-top: 10px; color: var(--mocha); }
+.scorewait .btn { margin-top: 8px; }
+
+.scorequiet {                        /* the scores could not be had: one quiet line, never in the way */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 var(--px);
+  padding: 8px 10px;
+  background: var(--foam);           /* a light strip: the mug's dark outline vanished on the brick */
+  box-shadow: 0 0 0 var(--px) #e3cfab;
+  color: var(--roast);
+  font-size: var(--text-small);
+  line-height: 1.2;
+}
+.scorequiet__art { flex: 0 0 auto; line-height: 0; opacity: 0.85; }
+.scorequiet .btn { flex: 0 0 auto; }
+
+/* ---- the season's scoreboard ---- */
+
+.season { gap: 16px; }
+.seasonhead { display: flex; align-items: center; gap: 12px; }
+.seasonhead__art { flex: 0 0 auto; line-height: 0; }
+.seasonhead__title { font-family: var(--font-display); font-size: 18px; line-height: 1.6; font-weight: 400; color: var(--cream); text-shadow: var(--px) var(--px) 0 var(--ink); }
+.seasonhead__sub { font-size: var(--text-small); line-height: 1.2; color: var(--latte); }
+.seasonnote { display: flex; align-items: center; gap: 10px; font-size: var(--text-small); line-height: 1.2; color: var(--latte); }
+.seasonnote > canvas, .seasonnote > .fallback-icon { flex: 0 0 auto; }
+.seasonpanel { padding: 16px 12px 12px; }
+.seasonpanel .panel__title { margin: 0 4px 6px; }
+.seasonpanel > .hint { margin: 0 4px 12px; }
+.seasonpanel > .muted { margin: 0 4px; }
+
+.board { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.boardrow, .twinrow {
+  --edge: var(--mocha);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: var(--px);
+  padding: 6px 10px 8px 6px;
+  background: var(--foam);
+  box-shadow: var(--bars);
+  min-width: 0;
+}
+.boardrow.is-me, .twinrow.is-me { --edge: var(--ink); background: #fffdf4; box-shadow: inset 0 0 0 var(--px) #f3dfae, var(--bars); }
+.boardrow .face, .twinrow .face, .seasonbest .face { --px: 2px; }
+.boardrow__rank { flex: 0 0 16px; font-size: var(--text); line-height: 1; text-align: center; color: var(--mocha); }
+.boardrow__who { flex: 1 1 auto; min-width: 0; }
+.boardrow__name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--text); line-height: 1.1; overflow-wrap: anywhere; }
+.boardrow__sub { font-size: var(--text-small); line-height: 1.1; color: var(--mocha); }
+.boardrow__stat { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; min-width: 36px; }
+.boardrow__stat + .boardrow__stat { margin-left: 6px; padding-left: 10px; box-shadow: -2px 0 0 0 #ead9b9; }
+.boardrow__num { font-size: var(--text-big); line-height: 1; }
+.boardrow__k { font-size: var(--text-small); line-height: 1.1; color: var(--mocha); }
+.twinrow__faces { flex: 0 0 auto; display: flex; }
+.twinrow__faces .face + .face { margin-left: -6px; }
+
+.seasonsub { margin: 14px 4px 0; }
+.seasonpanel > .hint + .seasonsub { margin-top: 0; }
+.seasonsub__k { margin-bottom: 6px; font-size: var(--text-small); line-height: 1.2; color: var(--mocha); }
+.awards { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.award { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; background: #efe0c2; font-size: var(--text); line-height: 1.1; }
+.award .face { --px: 2px; }
+.award.is-me { background: #f8e3ab; box-shadow: 0 0 0 2px var(--gold-deep); }
+.seasonbest { display: flex; align-items: center; gap: 10px; padding: 6px 8px 8px 4px; background: #f8e9c6; box-shadow: 0 0 0 var(--px) #e3cfab; margin: 0 var(--px); }
+.seasonbest.is-me { background: #f8e3ab; box-shadow: 0 0 0 var(--px) var(--gold-deep); }
+.rarelist { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.rarenote { display: flex; align-items: center; gap: 10px; padding: 6px 4px 8px; border-bottom: 2px solid #ead9b9; min-width: 0; }
+.rarenote:last-child { border-bottom: 0; }
+.rarenote.is-me { background: #fffdf4; }
+.rarenote__note { font-size: var(--text); line-height: 1.1; color: var(--cranberry); overflow-wrap: anywhere; }
+.rarenote__sub { font-size: var(--text-small); line-height: 1.1; color: var(--mocha); }
+.rarenote__num { flex: 0 0 auto; font-size: var(--text); line-height: 1; }
+
+/* the ratings grid: days across, people down. It scrolls sideways inside its own box, never the page. */
+.ratings__scroll { overflow-x: auto; margin: 0 var(--px); background: var(--foam); box-shadow: 0 0 0 var(--px) #e3cfab; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.ratings__scroll:focus-visible { outline-offset: 0; }
+.ratings { border-collapse: separate; border-spacing: 2px; font-size: var(--text-small); line-height: 1; }
+.ratings th, .ratings td { min-width: 40px; height: 36px; padding: 4px 6px 6px; text-align: center; white-space: nowrap; font-weight: 400; }
+.ratings thead th { color: var(--mocha); }
+.ratings tbody th, .ratings tfoot th, .ratings__corner { position: sticky; left: 0; z-index: 1; min-width: 0; padding-left: 6px; background: var(--foam); color: var(--ink); text-align: left; box-shadow: 2px 0 0 0 var(--foam), 4px 0 0 0 #e3cfab; }
+.ratings__corner { color: var(--mocha) !important; }
+.ratings tbody td, .ratings tfoot td { font-size: var(--text); background: var(--cream); }
+.ratings tr.is-me th { color: var(--cranberry); }
+.ratings tfoot th { color: var(--mocha); }
+.ratings tfoot td { font-size: var(--text-small); }
+.ratings .rt1 { background: #f6ead3; }
+.ratings .rt2 { background: #ecd6ae; }
+.ratings .rt3 { background: #e2c08c; }
+.ratings .rt4 { background: #d6a66b; }
+.ratings .rt5 { background: var(--caramel); color: var(--foam); }
+.ratings td.ratings__avg { box-shadow: -2px 0 0 0 var(--latte); }
+.ratings tfoot td.ratings__avg { background: transparent; box-shadow: none; }
+.ratings__none { color: #b8a48a; }
+.seasonlines { display: flex; flex-direction: column; gap: 6px; margin: 12px 4px 0; }
+.seasonline { display: flex; align-items: flex-start; gap: 8px; font-size: var(--text-small); line-height: 1.3; color: var(--roast); }
+.seasonline > canvas, .seasonline > .fallback-icon { flex: 0 0 auto; margin-top: 2px; }
+
+.seasonempty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 16px; text-align: center; }
+.seasonempty__art { line-height: 0; margin-bottom: 4px; }
+.seasonfoot { margin-top: 4px; }
+
 /* ------------------------------------------------------------------ 15 motion */
 
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
@@ -1465,6 +1654,10 @@ button { border-radius: 0; }
   .daytab__badge { padding-left: 4px; padding-right: 3px; }
 }
 /* Narrower still: six names in one row would stand shoulder to shoulder, so two rows of three. */
+@media (max-width: 372px) {
+  .boardrow__rank { display: none; }
+  .boardrow, .twinrow { padding-left: 4px; }
+}
 @media (max-width: 359px) {
   .sealedby__faces { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: normal; }
 }
@@ -5370,6 +5563,1039 @@ if (typeof window !== 'undefined') {
   };
 })();
 </script>
+<script>/* ---- js/28-scoring.js ---- */
+/*
+ * Coffee Advent - AdventScoring: Caitlin's tasting-note scoring, ported to plain JavaScript.
+ *
+ * Her pipeline (github.com/caitlinrice/CoffeeAdvent_CR, commit f15bbc7) scores each taster's
+ * free-form notes against the roaster's official notes: a model extracts descriptors, an
+ * embedding model turns each descriptor into a vector, and the maths below does the rest. Her
+ * settings are locked for the season, so this file reproduces her method exactly; it does not
+ * improve it. Every function names the Python it ports.
+ *
+ * Like AdventCore this is shared VERBATIM by the page (the demo), the Apps Script server
+ * (tools/build-backend.mjs puts it at the top of Code.gs) and the tests (node:vm). So: no DOM, no
+ * Google APIs, no network, no clock, no randomness. The outside calls themselves live in
+ * apps-script/Code.src.gs; this file only says what to send and how to read what comes back
+ * where that is her logic (the n-gram lookup and the cache keys).
+ *
+ * Settings (her config.py):
+ *   EXTRACTION_MODEL claude-opus-5-5, EXTRACTION_EFFORT low, EMBEDDING_MODEL text-embedding-3-large,
+ *   SIMILARITY_THRESHOLD 0.5, SCORING_RULE soft_f2 (against the official notes; it moved from
+ *   soft_f1 on 2026-12-01, day 1, before anything else was scored), AGREEMENT_RULE soft_f1
+ *   (between two tasters), OFFICIAL_SOURCES { Onyx: onyx_notes }.
+ *
+ * Proved against the golden fixtures in test/fixtures/scoring/ (made by running her own code) to
+ * at least nine decimal places: see test/scoring.test.mjs.
+ */
+var AdventScoring = (function () {
+  'use strict';
+
+  var VERSION = '1.0.0';
+
+  var SETTINGS = {
+    extractionModel: 'claude-opus-5-5',
+    effort: 'low',
+    embeddingModel: 'text-embedding-3-large',
+    embeddingDims: 3072,
+    rule: 'soft_f2',
+    agreementRule: 'soft_f1',
+    threshold: 0.5,
+    source: 'onyx',
+    label: 'Onyx',
+    semanticWeight: 0.5,
+    frequencyWeight: 0.5,
+    topRarest: 3,
+    seasonRarest: 10,
+    // rarity_metrics.compute_frequency_rarity: a phrase that was never seen, or whose lookup failed
+    notFound: 1e-10
+  };
+
+  // openai_stuff.py lines 17 to 29, byte for byte (994 characters, sha256 68dadf8d...9160).
+  var SYSTEM_PROMPT =
+    "Extract the main scents or tasting notes or flavor descriptors from the following message. " +
+    "Strictly avoid adding smells or flavors that are not clearly present in the original. " +
+    "For example, for 'Got some white floral, jasmine early on and then some serious lemon acidity " +
+    "as it cooled, maybe a little white peach' you should return 'floral, jasmine, lemon acidity, " +
+    "white peach'. If the message is completely abstract like 'tastes like mowing the lawn', " +
+    "you should return something like 'grassy, fresh, loud'. Use your artistic license here but do " +
+    "not produce any notes or descriptors that can't be reasonably extracted from the message. " +
+    "Leave out overall judgments of quality or balance (e.g. 'harmonious', 'well balanced', " +
+    "'developed', 'interesting', 'indistinct'), bare intensity words ('faint', 'strong'), and comments " +
+    "about brewing or extraction ('underextracted'). Keep mouthfeel and acidity descriptors such as " +
+    "'silky', 'juicy', 'tart' or 'bright acidity', because those are tasting notes.";
+
+  // rarity_metrics.py: level_1 + level_2 + level_3, in that order (120 terms; some repeat).
+  var WHEEL_TERMS = [
+    'Floral', 'Fruity', 'Sour', 'Fermented', 'Green', 'Vegetative', 'Other', 'Roasted', 'Spices', 'Nutty', 'Cocoa', 'Sweet',
+    'Black Tea', 'Floral', 'Berry', 'Dried Fruit', 'Other Fruit', 'Citrus Fruit',
+    'Sour', 'Alcohol', 'Fermented', 'Olive Oil', 'Raw', 'Green', 'Vegetative', 'Beany',
+    'Papery', 'Musty', 'Chemical', 'Pipe Tobacco', 'Tobacco', 'Burnt', 'Cereal',
+    'Pungent', 'Pepper', 'Brown Spice', 'Nutty', 'Cocoa', 'Brown Sugar', 'Vanilla',
+    'Vanillin', 'Overall Sweet', 'Sweet Aromatics',
+    'Chamomile', 'Rose', 'Jasmine',
+    'Blackberry', 'Raspberry', 'Blueberry', 'Strawberry',
+    'Raisin', 'Prune',
+    'Coconut', 'Cherry', 'Pomegranate', 'Pineapple', 'Grape', 'Apple', 'Peach', 'Pear',
+    'Grapefruit', 'Orange', 'Lemon', 'Lime',
+    'Sour Aromatics', 'Acetic Acid', 'Butyric Acid', 'Isovaleric Acid', 'Citric Acid', 'Malic Acid',
+    'Winey', 'Whiskey', 'Fermented', 'Overripe',
+    'Under-ripe', 'Peapod', 'Fresh', 'Dark Green', 'Vegetative', 'Hay-like', 'Herb-like',
+    'Stale', 'Cardboard', 'Papery', 'Woody', 'Moldy', 'Damp', 'Musty', 'Dusty', 'Earthy',
+    'Animalic', 'Meaty', 'Brothy', 'Phenolic',
+    'Bitter', 'Salty', 'Medicinal', 'Petroleum', 'Skunky', 'Rubber',
+    'Acrid', 'Ashy', 'Smoky', 'Brown', 'Roast', 'Grain', 'Malt',
+    'Anise', 'Nutmeg', 'Cinnamon', 'Clove',
+    'Peanuts', 'Hazelnut', 'Almond',
+    'Chocolate', 'Dark Chocolate',
+    'Molasses', 'Maple Syrup', 'Caramelized', 'Honey'
+  ];
+
+  // ---------------------------------------------------------------- Python's numbers
+
+  // Python's round(x, ndigits) for a float: the exact binary value rounded to ndigits decimals,
+  // half to even, read back as the nearest double. Number.prototype.toFixed is exact too but
+  // breaks ties upwards, so ties are found and settled here. (A tie needs the exact expansion
+  // to stop at digit ndigits + 1; for |x| >= 1e-20 toFixed(100) shows every digit up to where
+  // a non-tie must differ, and anything smaller rounds to zero without a tie.)
+  function pyRound(x, ndigits) {
+    if (typeof x !== 'number' || !isFinite(x) || x === 0) return x;
+    var nd = ndigits === undefined ? 0 : ndigits;
+    var neg = x < 0;
+    var a = neg ? -x : x;
+    var up = a.toFixed(nd);
+    var out = up;
+    if (a >= 1e-20 && a < 1e20) {
+      var full = a.toFixed(100);
+      var dot = full.indexOf('.');
+      var tail = full.slice(dot + 1 + nd);
+      if (/^50*$/.test(tail)) {
+        var down = full.slice(0, nd === 0 ? dot : dot + 1 + nd);
+        var last = down.charAt(down.length - 1);
+        if ('02468'.indexOf(last) !== -1) out = down;
+      }
+    }
+    var value = Number(out);
+    return neg ? -value : value;
+  }
+
+  // numpy's float64 sum of a 1-D array, in the order numpy adds (pairwise above 8 values).
+  function npSum(values) {
+    var n = values.length;
+    var i;
+    if (n < 8) {
+      var total = 0;
+      for (i = 0; i < n; i++) total += values[i];
+      return total;
+    }
+    if (n <= 128) {
+      var s = [values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7]];
+      i = 8;
+      var stop = n - (n % 8);
+      while (i < stop) {
+        for (var k = 0; k < 8; k++) s[k] += values[i + k];
+        i += 8;
+      }
+      var res = ((s[0] + s[1]) + (s[2] + s[3])) + ((s[4] + s[5]) + (s[6] + s[7]));
+      while (i < n) { res += values[i]; i++; }
+      return res;
+    }
+    var half = Math.floor(n / 2);
+    half -= half % 8;
+    return npSum(values.slice(0, half)) + npSum(values.slice(half));
+  }
+
+  function dot(a, b) {
+    var s = 0;
+    for (var i = 0; i < a.length; i++) s += a[i] * b[i];
+    return s;
+  }
+
+  function norm(v) {
+    var sq = new Array(v.length);
+    for (var i = 0; i < v.length; i++) sq[i] = v[i] * v[i];
+    return Math.sqrt(npSum(sq));
+  }
+
+  // Python's str.isspace() set: what makes `n.strip()` empty.
+  var PY_SPACE = new RegExp('^[\\t\\n\\u000b\\u000c\\r\\u001c-\\u001f \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$');
+
+  // pipeline.prepare: [n for n in notes if n.strip()] - drops blank descriptors, keeps the rest as written.
+  function keptNotes(notes) {
+    var out = [];
+    for (var i = 0; i < (notes || []).length; i++) {
+      var n = notes[i];
+      if (typeof n === 'string' && !PY_SPACE.test(n)) out.push(n);
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- scoring.py
+
+  // similarity_matrix(emb1, emb2): rows divided by their norms (floored at 1e-12), then a @ b.T.
+  function similarityMatrix(emb1, emb2) {
+    function unit(rows) {
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        var n = norm(rows[i]);
+        if (n < 1e-12) n = 1e-12;
+        var u = new Array(rows[i].length);
+        for (var j = 0; j < rows[i].length; j++) u[j] = rows[i][j] / n;
+        out.push(u);
+      }
+      return out;
+    }
+    var a = unit(emb1);
+    var b = unit(emb2);
+    var sim = [];
+    for (var i = 0; i < a.length; i++) {
+      var row = new Array(b.length);
+      for (var j = 0; j < b.length; j++) row[j] = dot(a[i], b[j]);
+      sim.push(row);
+    }
+    return sim;
+  }
+
+  // scipy.optimize.linear_sum_assignment(cost): the shortest augmenting path method (Crouse 2016)
+  // exactly as scipy runs it, so ties are settled the way her results settle them: rows inserted
+  // in order, columns scanned from the highest index down, a tie between equally short columns
+  // going to the last free one scanned. A matrix with more rows than columns is solved
+  // transposed, and the answer sorted by row. Entries are first shifted by the smallest one.
+  function linearSumAssignment(cost) {
+    var nr = cost.length;
+    var nc = nr ? cost[0].length : 0;
+    if (nr === 0 || nc === 0) return { rows: [], cols: [] };
+    var transpose = nc < nr;
+    var c = [];
+    var i;
+    var j;
+    if (transpose) {
+      for (j = 0; j < nc; j++) {
+        var line = new Array(nr);
+        for (i = 0; i < nr; i++) line[i] = cost[i][j];
+        c.push(line);
+      }
+      var t = nr; nr = nc; nc = t;
+    } else {
+      for (i = 0; i < nr; i++) c.push(cost[i].slice());
+    }
+    var lowestEntry = Infinity;
+    for (i = 0; i < nr; i++) for (j = 0; j < nc; j++) if (c[i][j] < lowestEntry) lowestEntry = c[i][j];
+    for (i = 0; i < nr; i++) for (j = 0; j < nc; j++) c[i][j] = c[i][j] - lowestEntry;
+
+    var u = new Array(nr);
+    var v = new Array(nc);
+    var shortest = new Array(nc);
+    var path = new Array(nc);
+    var col4row = new Array(nr);
+    var row4col = new Array(nc);
+    for (i = 0; i < nr; i++) { u[i] = 0; col4row[i] = -1; }
+    for (j = 0; j < nc; j++) { v[j] = 0; shortest[j] = 0; path[j] = -1; row4col[j] = -1; }
+
+    for (var cur = 0; cur < nr; cur++) {
+      var minVal = 0;
+      var remaining = new Array(nc);
+      for (var it = 0; it < nc; it++) remaining[it] = nc - it - 1;
+      var numRemaining = nc;
+      var inTreeRow = new Array(nr);
+      var inTreeCol = new Array(nc);
+      for (i = 0; i < nr; i++) inTreeRow[i] = false;
+      for (j = 0; j < nc; j++) { inTreeCol[j] = false; shortest[j] = Infinity; }
+      var sink = -1;
+      i = cur;
+      while (sink === -1) {
+        var index = -1;
+        var lowest = Infinity;
+        inTreeRow[i] = true;
+        for (var k = 0; k < numRemaining; k++) {
+          j = remaining[k];
+          var r = minVal + c[i][j] - u[i] - v[j];
+          if (r < shortest[j]) {
+            path[j] = i;
+            shortest[j] = r;
+          }
+          if (shortest[j] < lowest || (shortest[j] === lowest && row4col[j] === -1)) {
+            lowest = shortest[j];
+            index = k;
+          }
+        }
+        minVal = lowest;
+        if (index === -1) throw new Error('AdventScoring: the cost matrix has no feasible assignment');
+        j = remaining[index];
+        if (row4col[j] === -1) sink = j;
+        else i = row4col[j];
+        inTreeCol[j] = true;
+        numRemaining--;
+        remaining[index] = remaining[numRemaining];
+      }
+      u[cur] += minVal;
+      for (i = 0; i < nr; i++) {
+        if (inTreeRow[i] && i !== cur) u[i] += minVal - shortest[col4row[i]];
+      }
+      for (j = 0; j < nc; j++) {
+        if (inTreeCol[j]) v[j] -= minVal - shortest[j];
+      }
+      j = sink;
+      for (;;) {
+        i = path[j];
+        row4col[j] = i;
+        var swap = col4row[i];
+        col4row[i] = j;
+        j = swap;
+        if (i === cur) break;
+      }
+    }
+    if (transpose) {
+      var order = [];
+      for (i = 0; i < nr; i++) order.push(i);
+      order.sort(function (x, y) { return col4row[x] - col4row[y]; });
+      var rowsOut = [];
+      for (i = 0; i < order.length; i++) rowsOut.push(col4row[order[i]]);
+      return { rows: rowsOut, cols: order };
+    }
+    var rows = [];
+    for (i = 0; i < nr; i++) rows.push(i);
+    return { rows: rows, cols: col4row };
+  }
+
+  // match(sim): optimal one-to-one pairing maximising total similarity.
+  function match(sim) {
+    var neg = [];
+    for (var i = 0; i < sim.length; i++) {
+      var row = new Array(sim[i].length);
+      for (var j = 0; j < sim[i].length; j++) row[j] = -sim[i][j];
+      neg.push(row);
+    }
+    var a = linearSumAssignment(neg);
+    var matched = [];
+    for (var k = 0; k < a.rows.length; k++) matched.push(sim[a.rows[k]][a.cols[k]]);
+    return { rows: a.rows, cols: a.cols, matched: matched };
+  }
+
+  function thresholdOf(threshold) {
+    return threshold === undefined || threshold === null ? SETTINGS.threshold : threshold;
+  }
+
+  // score(sim, rule, threshold): one participant's descriptors (rows) against a reference (cols).
+  function score(sim, rule, threshold) {
+    var th = thresholdOf(threshold);
+    var n1 = sim.length;
+    var n2 = n1 ? sim[0].length : 0;
+    if (n1 === 0 || n2 === 0) return 0.0;
+    var m = match(sim).matched;
+    var counted = [];
+    for (var i = 0; i < m.length; i++) if (m[i] > th) counted.push(m[i]);
+    var k = counted.length;
+    if (rule === 'current') {
+      var iou = (k + 1) / (n1 + n2 + 2 - (k + 1));
+      return npSum(m) * iou;
+    }
+    if (rule === 'mean_iou') {
+      return k ? (npSum(m) / m.length) * (k / (n1 + n2 - k)) : 0.0;
+    }
+    if (rule === 'soft_f1' || rule === 'soft_f2') {
+      if (!k) return 0.0;
+      var beta = rule === 'soft_f1' ? 1.0 : 2.0;
+      var total = npSum(counted);
+      var precision = total / n1;
+      var recall = total / n2;
+      return (1 + beta * beta) * precision * recall / (beta * beta * precision + recall);
+    }
+    throw new Error('AdventScoring: unknown rule ' + rule);
+  }
+
+  // closest_note(sim): the single highest similarity, threshold or not (the tie-breaker).
+  function closestNote(sim) {
+    var best = -Infinity;
+    var any = false;
+    for (var i = 0; i < sim.length; i++) {
+      for (var j = 0; j < sim[i].length; j++) {
+        any = true;
+        if (sim[i][j] > best || best !== best) best = sim[i][j];
+      }
+    }
+    return any ? best : 0.0;
+  }
+
+  // Python's sorted(..., reverse=True) on (round(score, 9), round(closest, 9)): stable, so equal
+  // keys keep the order they came in.
+  function rankByWinnerRule(items, scoreOf, closestOf) {
+    var keyed = [];
+    for (var i = 0; i < items.length; i++) {
+      keyed.push({ item: items[i], s: pyRound(scoreOf(items[i]), 9), c: pyRound(closestOf(items[i]), 9), at: i });
+    }
+    keyed.sort(function (a, b) {
+      if (a.s !== b.s) return a.s > b.s ? -1 : 1;
+      if (a.c !== b.c) return a.c > b.c ? -1 : 1;
+      return a.at - b.at;
+    });
+    return keyed;
+  }
+
+  // pick_winner(results): results is [[name, [score, closest]], ...] in insertion order (or an
+  // object, whose key order is used). Highest score wins; equal scores (to nine decimals) go to
+  // the closest single note; still equal -> 'tie'. Nothing -> null.
+  function pickWinner(results) {
+    var list = results;
+    if (!Array.isArray(results)) {
+      list = [];
+      for (var key in results) if (Object.prototype.hasOwnProperty.call(results, key)) list.push([key, results[key]]);
+    }
+    if (!list.length) return null;
+    var ranked = rankByWinnerRule(list, function (kv) { return kv[1][0]; }, function (kv) { return kv[1][1]; });
+    if (ranked.length > 1 && ranked[0].s === ranked[1].s && ranked[0].c === ranked[1].c) return 'tie';
+    return ranked[0].item[0];
+  }
+
+  // explain(notes1, notes2, sim): matched pairs, most similar first (stable).
+  function explain(notes1, notes2, sim, threshold) {
+    var th = thresholdOf(threshold);
+    var m = match(sim);
+    var pairs = [];
+    for (var k = 0; k < m.rows.length; k++) {
+      pairs.push({ mine: notes1[m.rows[k]], theirs: notes2[m.cols[k]], similarity: m.matched[k], counted: m.matched[k] > th, at: k });
+    }
+    pairs.sort(function (a, b) {
+      if (a.similarity !== b.similarity) return a.similarity > b.similarity ? -1 : 1;
+      return a.at - b.at;
+    });
+    for (var i = 0; i < pairs.length; i++) delete pairs[i].at;
+    return pairs;
+  }
+
+  // pipeline.compare(a, b, rule): a and b are { notes, emb }. Pair similarities are rounded to
+  // four decimals there, as in her day files; score and closest note are not.
+  function compare(a, b, rule, threshold) {
+    if (!a.notes.length || !b.notes.length) return { score: 0.0, closest_note: 0.0, pairs: [] };
+    var sim = similarityMatrix(a.emb, b.emb);
+    var pairs = explain(a.notes, b.notes, sim, threshold);
+    var out = [];
+    for (var i = 0; i < pairs.length; i++) {
+      out.push({ mine: pairs[i].mine, theirs: pairs[i].theirs, similarity: pyRound(pairs[i].similarity, 4), counted: pairs[i].counted });
+    }
+    return {
+      score: score(sim, rule || SETTINGS.rule, threshold),
+      closest_note: closestNote(sim),
+      pairs: out
+    };
+  }
+
+  // ---------------------------------------------------------------- rarity_metrics.py
+
+  // cosine_similarity(vec1, vec2): 0.0 when either vector is all zeros.
+  function cosineSimilarity(v1, v2) {
+    var n1 = Math.sqrt(dot(v1, v1));
+    var n2 = Math.sqrt(dot(v2, v2));
+    if (n1 === 0 || n2 === 0) return 0.0;
+    return dot(v1, v2) / (n1 * n2);
+  }
+
+  // compute_min_distances(notes, wheel, return_indices=True): 1 - cosine to the nearest wheel
+  // vector, and the FIRST index at that minimum.
+  function minDistances(noteEmbeddings, wheelEmbeddings) {
+    var distances = [];
+    var indices = [];
+    for (var i = 0; i < noteEmbeddings.length; i++) {
+      var best = Infinity;
+      var at = -1;
+      for (var j = 0; j < wheelEmbeddings.length; j++) {
+        var d = 1 - cosineSimilarity(noteEmbeddings[i], wheelEmbeddings[j]);
+        if (d < best) { best = d; at = j; }
+      }
+      distances.push(best);
+      indices.push(at);
+    }
+    return { distances: distances, indices: indices };
+  }
+
+  // compute_weights(min_distances): exp(distance / 1) / exp(0).
+  function semanticScore(distance) {
+    return Math.exp(distance / 1) / Math.exp(0);
+  }
+
+  // compute_frequency_rarity: 1 / (ln(freq + 1e-10) + 0.1).
+  function frequencyScore(freq) {
+    return 1 / (Math.log(freq + 1e-10) + 0.1);
+  }
+
+  // get_rarity_scores' combination, with her default weights 0.5 and 0.5 (normalised by their sum).
+  function combine(semantic, frequency) {
+    var total = SETTINGS.semanticWeight + SETTINGS.frequencyWeight;
+    var sw = SETTINGS.semanticWeight / total;
+    var fw = SETTINGS.frequencyWeight / total;
+    return sw * semantic + fw * frequency;
+  }
+
+  // get_rarity_scores(notes, embeddings) with the wheel and the n-gram frequencies passed in.
+  // freqs[i] is the frequency USED for notes[i] (1e-10 for a failed or missing lookup).
+  function rarityScores(notes, embeddings, wheelTerms, wheelEmbeddings, freqs) {
+    var md = minDistances(embeddings, wheelEmbeddings);
+    var out = [];
+    for (var i = 0; i < notes.length; i++) {
+      var sem = semanticScore(md.distances[i]);
+      var fr = frequencyScore(freqs[i]);
+      out.push({
+        note: notes[i], rarity: combine(sem, fr), wheel: String(wheelTerms[md.indices[i]]),
+        wheelIndex: md.indices[i], distance: md.distances[i], semantic: sem, frequency: fr, freq: freqs[i]
+      });
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- the n-gram lookup
+
+  // Python's urllib quote_plus for one value, which is what requests sends.
+  function pyQuotePlus(s) {
+    return encodeURIComponent(s)
+      .replace(/[!'()*]/g, function (ch) { return '%' + ch.charCodeAt(0).toString(16).toUpperCase(); })
+      .replace(/%20/g, '+');
+  }
+
+  // _fetch_ngram_frequency: GET https://api.ngrams.dev/eng/search?query=<phrase>&flags=cr&limit=1,
+  // the phrase as written (not lower-cased, not trimmed), 20 s timeout.
+  function ngramUrl(phrase) {
+    return 'https://api.ngrams.dev/eng/search?query=' + pyQuotePlus(phrase) + '&flags=cr&limit=1';
+  }
+
+  // get_ngram_frequency on one answer: { freq, cacheable }. code is the HTTP status, or 0 for a
+  // network failure / timeout. A miss (empty list) is 1e-10 and kept; anything that fails is
+  // 1e-10 for this run only (she does not cache it, so it is asked again next time).
+  function readNgram(code, bodyText) {
+    if (code !== 200) return { freq: SETTINGS.notFound, cacheable: false };
+    var data;
+    try { data = JSON.parse(bodyText); } catch (e) { return { freq: SETTINGS.notFound, cacheable: false }; }
+    if (!data || typeof data !== 'object' || !Array.isArray(data.ngrams)) return { freq: SETTINGS.notFound, cacheable: false };
+    if (data.ngrams.length === 0) return { freq: SETTINGS.notFound, cacheable: true };
+    var first = data.ngrams[0];
+    var f = first && typeof first === 'object' ? first.relTotalMatchCount : undefined;
+    if (typeof f !== 'number' || !isFinite(f)) return { freq: SETTINGS.notFound, cacheable: false };
+    return { freq: f, cacheable: true };
+  }
+
+  // ---------------------------------------------------------------- her cache keys (api_cache.make_key)
+
+  // SHA-256 of a string's UTF-8 bytes, as lower-case hex.
+  function sha256Hex(text) {
+    var bytes = [];
+    var s = String(text);
+    for (var i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      if (code >= 0xd800 && code <= 0xdbff && i + 1 < s.length) {
+        var low = s.charCodeAt(i + 1);
+        if (low >= 0xdc00 && low <= 0xdfff) {
+          code = 0x10000 + ((code - 0xd800) << 10) + (low - 0xdc00);
+          i++;
+        }
+      }
+      if (code < 0x80) bytes.push(code);
+      else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 63));
+      else if (code < 0x10000) bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
+      else bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 63), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
+    }
+    var K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    var hi = Math.floor(bitLen / 0x100000000);
+    var lo = bitLen >>> 0;
+    bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255, (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+    var w = new Array(64);
+    for (var off = 0; off < bytes.length; off += 64) {
+      for (var t = 0; t < 16; t++) {
+        w[t] = ((bytes[off + 4 * t] << 24) | (bytes[off + 4 * t + 1] << 16) | (bytes[off + 4 * t + 2] << 8) | bytes[off + 4 * t + 3]) | 0;
+      }
+      for (t = 16; t < 64; t++) {
+        var x = w[t - 15];
+        var y = w[t - 2];
+        var s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        var s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[t] + w[t]) | 0;
+        var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var hex = '';
+    for (var q = 0; q < 8; q++) hex += ('00000000' + (H[q] >>> 0).toString(16)).slice(-8);
+    return hex;
+  }
+
+  // json.dumps(parts, ensure_ascii=False) for a list of strings and None: ", " between items,
+  // the same escapes JSON.stringify makes for these.
+  function pyJsonList(parts) {
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      out.push(p === null || p === undefined ? 'null' : (typeof p === 'number' ? String(p) : JSON.stringify(String(p))));
+    }
+    return '[' + out.join(', ') + ']';
+  }
+
+  // api_cache.make_key(*parts)
+  function makeKey(parts) {
+    return sha256Hex(pyJsonList(parts));
+  }
+
+  // openai_stuff.extract_tasting_notes_detailed's key: (model, effort, prompt, message).
+  function extractionKey(message) {
+    return makeKey([SETTINGS.extractionModel, SETTINGS.effort, SYSTEM_PROMPT, message]);
+  }
+
+  // get_embeddings' key per lower-cased text: (model, text).
+  function embeddingKey(lowerText) {
+    return makeKey([SETTINGS.embeddingModel, lowerText]);
+  }
+
+  // get_ngram_frequency's key: (phrase,).
+  function ngramKey(phrase) {
+    return makeKey([phrase]);
+  }
+
+  // What the official notes become as one message for the model. Her sheet keeps them as one
+  // "A | B | C" cell (season_report.onyx_notes_text splits on "|"); the app's reveal keeps them
+  // as a list, so the list is joined the same way.
+  function officialMessage(notes) {
+    var parts = [];
+    for (var i = 0; i < (notes || []).length; i++) if (notes[i] !== null && notes[i] !== undefined && String(notes[i]) !== '') parts.push(String(notes[i]));
+    return parts.join(' | ');
+  }
+
+  // ---------------------------------------------------------------- one day, as pipeline.score_entries
+
+  // people: [{ name, notes, emb, freqs }] in her insertion order; official: { notes, emb } or null
+  // (her OFFICIAL_SOURCES has one source). wheel: { terms, embeddings }.
+  // Returns { vs, winner, agreement: [{ a, b, score, pairs }], rarest, rarity } like her day record.
+  function scoreEntries(people, official, wheel, options) {
+    var opts = options || {};
+    var rule = opts.rule || SETTINGS.rule;
+    var agreementRule = opts.agreementRule || SETTINGS.agreementRule;
+    var top = opts.topRarest === undefined ? SETTINGS.topRarest : opts.topRarest;
+    var i;
+    var vs = [];
+    if (official) {
+      for (i = 0; i < people.length; i++) {
+        var c = compare(people[i], official, rule);
+        vs.push({ name: people[i].name, score: c.score, closest_note: c.closest_note, pairs: c.pairs });
+      }
+    }
+    var winner = official ? pickWinner(vs.map(function (v) { return [v.name, [v.score, v.closest_note]]; })) : null;
+    var agreement = [];
+    for (i = 0; i < people.length; i++) {
+      for (var j = i + 1; j < people.length; j++) {
+        var a = compare(people[i], people[j], agreementRule);
+        agreement.push({ a: people[i].name, b: people[j].name, score: a.score, pairs: a.pairs });
+      }
+    }
+    var rarity = [];
+    var all = [];
+    for (i = 0; i < people.length; i++) {
+      var p = people[i];
+      var list = [];
+      if (p.notes.length) {
+        var rs = rarityScores(p.notes, p.emb, wheel.terms, wheel.embeddings, p.freqs);
+        for (var k = 0; k < rs.length; k++) {
+          var item = { note: rs[k].note, rarity: pyRound(rs[k].rarity, 4), closest_wheel_note: rs[k].wheel };
+          list.push(item);
+          all.push({ taster: p.name, note: item.note, rarity: item.rarity, closest_wheel_note: item.closest_wheel_note });
+        }
+      }
+      rarity.push({ name: p.name, notes: list });
+    }
+    return { vs: vs, winner: winner, agreement: agreement, rarest: topRarest(all, top), rarity: rarity };
+  }
+
+  // sorted(..., key=lambda x: -x["rarity"])[:n] - stable, on the four-decimal values.
+  function topRarest(items, n) {
+    var keyed = items.map(function (x, at) { return { x: x, at: at }; });
+    keyed.sort(function (p, q) {
+      if (p.x.rarity !== q.x.rarity) return p.x.rarity > q.x.rarity ? -1 : 1;
+      return p.at - q.at;
+    });
+    return keyed.slice(0, n).map(function (k) { return k.x; });
+  }
+
+  // Python's max(items, key=...): the first of the largest.
+  function firstMax(items, valueOf) {
+    var best = null;
+    for (var i = 0; i < items.length; i++) if (best === null || valueOf(items[i]) > valueOf(best)) best = items[i];
+    return best;
+  }
+
+  // Python 3.12's sum() of floats: Neumaier-compensated (her environment is 3.12).
+  function pySum(xs) {
+    var total = 0;
+    var comp = 0;
+    for (var i = 0; i < xs.length; i++) {
+      var x = xs[i];
+      var t = total + x;
+      if (Math.abs(total) >= Math.abs(x)) comp += (total - t) + x;
+      else comp += (x - t) + total;
+      total = t;
+    }
+    if (comp && isFinite(comp)) total += comp;
+    return total;
+  }
+
+  // season_report.mean: nulls dropped, None (null) for nothing.
+  function mean(xs) {
+    var vals = [];
+    for (var i = 0; i < xs.length; i++) if (xs[i] !== null && xs[i] !== undefined) vals.push(xs[i]);
+    return vals.length ? pySum(vals) / vals.length : null;
+  }
+
+  // Python's f"{x:.{n}f}": the number rounded half to even on its exact value, with n decimals.
+  function pyFixed(x, n) {
+    if (x === null || x === undefined) return null;
+    return pyRound(x, n).toFixed(n);
+  }
+
+  // Python's comparison of two str values: by code point (JavaScript compares UTF-16 units,
+  // which differs only outside the basic multilingual plane).
+  function pyStrCompare(a, b) {
+    if (a === b) return 0;
+    var i = 0;
+    var j = 0;
+    while (i < a.length && j < b.length) {
+      var ca = a.codePointAt(i);
+      var cb = b.codePointAt(j);
+      if (ca !== cb) return ca < cb ? -1 : 1;
+      i += ca > 0xffff ? 2 : 1;
+      j += cb > 0xffff ? 2 : 1;
+    }
+    if (i < a.length) return 1;
+    if (j < b.length) return -1;
+    return 0;
+  }
+
+  // ---------------------------------------------------------------- answers for the app
+
+  // A day's stored results -> the scoring part of the getScores answer.
+  //   stored = {
+  //     official: { notes: [descriptors] } | null,
+  //     people: [ { who, descriptors, score, closest, pairs: [{ mine, theirs, similarity, counted }],
+  //                 rarity: [{ note, rarity, nearest }] | null, at } ]          in roster order
+  //     agreement: [ { a, b, score } ]                                          a before b in roster order
+  //   }
+  // ranking follows her winner rule (score, then closest note, both to nine decimals; ties keep
+  // roster order), rarest is her day's top three (four-decimal rarity, ties keep roster order).
+  function dayAnswer(stored) {
+    var people = stored && stored.people ? stored.people : [];
+    var scored = people.filter(function (p) { return typeof p.score === 'number'; });
+    var ranked = rankByWinnerRule(scored, function (p) { return p.score; }, function (p) { return p.closest; });
+    var ranking = ranked.map(function (r) {
+      var p = r.item;
+      return {
+        who: p.who, score: p.score, closest: p.closest, descriptors: (p.descriptors || []).slice(),
+        matched: (p.pairs || []).map(function (q) { return { note: q.mine, official: q.theirs, sim: q.similarity, counted: !!q.counted }; })
+      };
+    });
+    var winner = pickWinner(scored.map(function (p) { return [p.who, [p.score, p.closest]]; }));
+    var agreement = (stored && stored.agreement ? stored.agreement : []).map(function (x) { return { a: x.a, b: x.b, score: x.score }; });
+    var best = firstMax(agreement, function (x) { return x.score; });
+    var all = [];
+    for (var i = 0; i < people.length; i++) {
+      var list = people[i].rarity || [];
+      for (var k = 0; k < list.length; k++) {
+        all.push({ note: list[k].note, who: people[i].who, rarity: pyRound(list[k].rarity, 4), nearest: list[k].nearest });
+      }
+    }
+    var latest = null;
+    for (i = 0; i < people.length; i++) if (people[i].at && (latest === null || String(people[i].at) > latest)) latest = String(people[i].at);
+    return {
+      official: stored && stored.official ? { source: SETTINGS.source, label: SETTINGS.label, notes: stored.official.notes.slice() } : null,
+      ranking: ranking,
+      winner: winner,
+      agreement: agreement,
+      mostInSync: best ? { a: best.a, b: best.b, score: best.score } : null,
+      rarest: topRarest(all, SETTINGS.topRarest),
+      scoredAt: latest
+    };
+  }
+
+  function stableBy(list, cmp) {
+    return list.map(function (x, at) { return { x: x, at: at }; })
+      .sort(function (p, q) { return cmp(p.x, q.x) || p.at - q.at; })
+      .map(function (p) { return p.x; });
+  }
+
+  function desc(a, b) {
+    if (a === b) return 0;
+    return a > b ? -1 : 1;
+  }
+
+  // The season's scoring outputs (season_report.py), from stored day results in day order:
+  //   days = [ { day, people: [{ who, score, closest, rarity: [{ note, rarity, nearest }] | null }],
+  //              agreement: [{ a, b, score }] } ]
+  // roster: every person, in the order that settles ties (the app's roster).
+  //   standings    standings_table: everyone, days won desc, then average score desc (none = 0),
+  //                then roster order. ties (per row) = tied days on which that person shared the
+  //                top; her own count is the season total, returned as `ties` beside the lists
+  //   rareAwards   rarity_section: everyone, awards desc, then roster order
+  //   adventurous  mean stored (4-decimal) rarity per person with notes, desc, then roster order
+  //   rarestNotes  (rarity, note, who, day, nearest) sorted descending as whole tuples, first 10
+  //   twins        pair_agreement: mean agreement per pair, desc, ties in order of first appearance
+  function season(days, roster) {
+    var order = (roster || []).slice();
+    var byWho = {};
+    function slot(who) {
+      if (!byWho[who]) {
+        byWho[who] = { who: who, wins: 0, ties: 0, scores: [], tasted: 0, awards: 0, rarities: [] };
+        if (order.indexOf(who) === -1) order.push(who);
+      }
+      return byWho[who];
+    }
+    for (var r = 0; r < order.length; r++) slot(order[r]);
+    var pairs = [];
+    var pairAt = {};
+    var notes = [];
+    var seasonTies = 0;
+    var counted = [];
+    for (var d = 0; d < days.length; d++) {
+      var day = days[d];
+      var people = (day.people || []).filter(function (p) { return typeof p.score === 'number'; });
+      counted.push(day.day);
+      for (var i = 0; i < people.length; i++) {
+        var s = slot(people[i].who);
+        s.tasted++;
+        s.scores.push(people[i].score);
+      }
+      var answer = dayAnswer({ official: null, people: day.people || [], agreement: [] });
+      if (answer.winner === 'tie') {
+        seasonTies++;
+        var ranked = rankByWinnerRule(people, function (p) { return p.score; }, function (p) { return p.closest; });
+        for (i = 0; i < ranked.length; i++) {
+          if (ranked[i].s === ranked[0].s && ranked[i].c === ranked[0].c) slot(ranked[i].item.who).ties++;
+        }
+      } else if (answer.winner) {
+        slot(answer.winner).wins++;
+      }
+      if (answer.rarest.length) slot(answer.rarest[0].who).awards++;
+      for (i = 0; i < (day.people || []).length; i++) {
+        var p = day.people[i];
+        var list = p.rarity || [];
+        for (var k = 0; k < list.length; k++) {
+          var value = pyRound(list[k].rarity, 4);
+          slot(p.who).rarities.push(value);
+          notes.push({ rarity: value, note: String(list[k].note), who: p.who, day: day.day, nearest: list[k].nearest });
+        }
+      }
+      var agreement = day.agreement || [];
+      for (i = 0; i < agreement.length; i++) {
+        var key = agreement[i].a + '|' + agreement[i].b;
+        if (!Object.prototype.hasOwnProperty.call(pairAt, key)) {
+          pairAt[key] = pairs.length;
+          pairs.push({ a: agreement[i].a, b: agreement[i].b, scores: [] });
+        }
+        pairs[pairAt[key]].scores.push(agreement[i].score);
+      }
+    }
+    var standings = stableBy(order, function (a, b) {
+      var A = byWho[a];
+      var B = byWho[b];
+      if (A.wins !== B.wins) return B.wins - A.wins;
+      return desc(mean(A.scores) || 0, mean(B.scores) || 0);
+    }).map(function (w) {
+      var x = byWho[w];
+      return { who: w, daysWon: x.wins, ties: x.ties, avgScore: mean(x.scores), daysTasted: x.tasted };
+    });
+    var rareAwards = stableBy(order, function (a, b) { return byWho[b].awards - byWho[a].awards; })
+      .map(function (w) { return { who: w, count: byWho[w].awards }; });
+    var adventurous = stableBy(order.filter(function (w) { return byWho[w].rarities.length > 0; }), function (a, b) {
+      return desc(mean(byWho[a].rarities), mean(byWho[b].rarities));
+    }).map(function (w) { return { who: w, avgRarity: mean(byWho[w].rarities), notes: byWho[w].rarities.length }; });
+    var rarestNotes = notes.slice().sort(function (p, q) {
+      if (p.rarity !== q.rarity) return p.rarity > q.rarity ? -1 : 1;
+      var c = pyStrCompare(q.note, p.note);
+      if (c) return c;
+      c = pyStrCompare(q.who, p.who);
+      if (c) return c;
+      if (p.day !== q.day) return q.day - p.day;
+      return pyStrCompare(String(q.nearest), String(p.nearest));
+    }).slice(0, SETTINGS.seasonRarest).map(function (x) {
+      return { note: x.note, who: x.who, day: x.day, rarity: x.rarity, nearest: x.nearest };
+    });
+    var twins = stableBy(pairs.map(function (q) { return { a: q.a, b: q.b, avg: mean(q.scores), days: q.scores.length }; }),
+      function (p, q) { return desc(p.avg, q.avg); });
+    return {
+      days: counted, ties: seasonTies, standings: standings, rareAwards: rareAwards, adventurous: adventurous,
+      rarestNotes: rarestNotes, twins: twins, mostInSync: twins.length ? twins[0] : null
+    };
+  }
+
+  // ratings_section (season_report.py:352-389), over the days given in day order:
+  //   days = [ { day, ratings: { who: rating | null } } ]   one key per person who sealed, roster order
+  // -> { days (newest first), rows (everyone, roster order: byDay holds the non-null ratings, avg
+  //    their mean), avgByDay, favorites (top 3 days by mean among days with 2+ ratings, needs 2+
+  //    such days), mostDivisive (first such day with the largest spread; first highest and lowest
+  //    rater in roster order) }. Her code crashes on a null rating there; nulls are skipped here.
+  function ratings(days, roster) {
+    var order = (roster || []).slice();
+    var newest = [];
+    var i;
+    for (i = days.length - 1; i >= 0; i--) newest.push(days[i].day);
+    var rows = order.map(function (who) {
+      var byDay = {};
+      var vals = [];
+      for (var k = 0; k < days.length; k++) {
+        var v = days[k].ratings ? days[k].ratings[who] : undefined;
+        if (v !== null && v !== undefined) byDay[String(days[k].day)] = v;
+        vals.push(v === undefined ? null : v);
+      }
+      return { who: who, byDay: byDay, avg: mean(vals) };
+    });
+    var avgByDay = {};
+    var rated = [];
+    for (i = 0; i < days.length; i++) {
+      var list = [];
+      var pairs = [];
+      for (var w in days[i].ratings || {}) {
+        if (!Object.prototype.hasOwnProperty.call(days[i].ratings, w)) continue;
+        var value = days[i].ratings[w];
+        list.push(value);
+        if (value !== null && value !== undefined) pairs.push([w, value]);
+      }
+      avgByDay[String(days[i].day)] = mean(list);
+      if (pairs.length >= 2) rated.push({ day: days[i].day, avg: mean(list), pairs: pairs });
+    }
+    var favorites = [];
+    var mostDivisive = null;
+    if (rated.length >= 2) {
+      favorites = stableBy(rated, function (a, b) { return desc(a.avg, b.avg); }).slice(0, 3)
+        .map(function (x) { return { day: x.day, avg: x.avg }; });
+      var spreadOf = function (x) {
+        var hi = -Infinity;
+        var lo = Infinity;
+        for (var k = 0; k < x.pairs.length; k++) { hi = Math.max(hi, x.pairs[k][1]); lo = Math.min(lo, x.pairs[k][1]); }
+        return hi - lo;
+      };
+      var spread = firstMax(rated, spreadOf);
+      var high = firstMax(spread.pairs, function (kv) { return kv[1]; });
+      var low = firstMax(spread.pairs, function (kv) { return -kv[1]; });
+      mostDivisive = { day: spread.day, high: { who: high[0], rating: high[1] }, low: { who: low[0], rating: low[1] } };
+    }
+    return { days: newest, rows: rows, avgByDay: avgByDay, favorites: favorites, mostDivisive: mostDivisive };
+  }
+
+  // GeoMap's rule (src/js/21-map.js): great-circle km to the nearest true point, and
+  // round(5000 * exp(-km / 2000)) points. Repeated here because GeoMap is a browser module.
+  var EARTH_KM = 6371;
+  function distanceKm(a, b) {
+    var rad = Math.PI / 180;
+    var p1 = a.lat * rad;
+    var p2 = b.lat * rad;
+    var dp = p2 - p1;
+    var dl = (b.lon - a.lon) * rad;
+    var s = Math.sin(dp / 2);
+    var t = Math.sin(dl / 2);
+    var h = s * s + Math.cos(p1) * Math.cos(p2) * t * t;
+    return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function mapScore(km) {
+    if (typeof km !== 'number' || !isFinite(km) || km < 0) return 0;
+    return Math.round(5000 * Math.exp(-km / 2000));
+  }
+
+  // Place guesses over the days given: days = [{ day, points: [{lat, lon}], guesses: [{ who, lat, lon }] }].
+  // -> [{ who, points, guesses, bestKm }] everyone with a guess on a day with true points, most
+  // points first, then roster order. bestKm is rounded as the map shows it.
+  function mapStandings(days, roster) {
+    var order = (roster || []).slice();
+    var by = {};
+    for (var d = 0; d < days.length; d++) {
+      var truth = (days[d].points || []).filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lon); });
+      if (!truth.length) continue;
+      var guesses = days[d].guesses || [];
+      for (var g = 0; g < guesses.length; g++) {
+        var guess = guesses[g];
+        if (!guess || typeof guess.lat !== 'number' || typeof guess.lon !== 'number') continue;
+        var best = Infinity;
+        for (var k = 0; k < truth.length; k++) {
+          var km = distanceKm(guess, truth[k]);
+          if (km < best) best = km;
+        }
+        if (!by[guess.who]) {
+          by[guess.who] = { who: guess.who, points: 0, guesses: 0, bestKm: null };
+          if (order.indexOf(guess.who) === -1) order.push(guess.who);
+        }
+        var row = by[guess.who];
+        row.points += mapScore(best);
+        row.guesses++;
+        if (row.bestKm === null || Math.round(best) < row.bestKm) row.bestKm = Math.round(best);
+      }
+    }
+    return stableBy(order.filter(function (w) { return !!by[w]; }), function (a, b) { return by[b].points - by[a].points; })
+      .map(function (w) { return by[w]; });
+  }
+
+  return {
+    VERSION: VERSION,
+    SETTINGS: SETTINGS,
+    SYSTEM_PROMPT: SYSTEM_PROMPT,
+    WHEEL_TERMS: WHEEL_TERMS,
+    pyRound: pyRound,
+    npSum: npSum,
+    keptNotes: keptNotes,
+    similarityMatrix: similarityMatrix,
+    linearSumAssignment: linearSumAssignment,
+    match: match,
+    score: score,
+    closestNote: closestNote,
+    pickWinner: pickWinner,
+    explain: explain,
+    compare: compare,
+    cosineSimilarity: cosineSimilarity,
+    minDistances: minDistances,
+    semanticScore: semanticScore,
+    frequencyScore: frequencyScore,
+    combine: combine,
+    rarityScores: rarityScores,
+    pyQuotePlus: pyQuotePlus,
+    ngramUrl: ngramUrl,
+    readNgram: readNgram,
+    sha256Hex: sha256Hex,
+    makeKey: makeKey,
+    extractionKey: extractionKey,
+    embeddingKey: embeddingKey,
+    ngramKey: ngramKey,
+    officialMessage: officialMessage,
+    scoreEntries: scoreEntries,
+    topRarest: topRarest,
+    dayAnswer: dayAnswer,
+    season: season,
+    ratings: ratings,
+    mapStandings: mapStandings,
+    distanceKm: distanceKm,
+    mapScore: mapScore,
+    pySum: pySum,
+    mean: mean,
+    pyFixed: pyFixed,
+    pyStrCompare: pyStrCompare
+  };
+})();
+
+if (typeof window !== 'undefined') {
+  window.AdventScoring = AdventScoring;
+}
+</script>
 <script>/* ---- js/29-core.js ---- */
 /*
  * Coffee Advent - AdventCore: every rule of the game, in one place.
@@ -5402,9 +6628,17 @@ if (typeof window !== 'undefined') {
  *               setRating    { who, day, rating }
  *               postMessage  { who, day, text, cid }      cid: optional client id of this message
  *               getMessages  { who, day, sinceId }
+ *               getScores    { who, day }                the day's scores (Caitlin's method); see below
+ *               getSeason    { who }                     the season, over the days who has sealed
  *             postMessage and getMessages answer { messages, submittedBy }: the thread, and the
  *             ids of everyone who has sealed that day (so a chat poll notices a new arrival).
  *   opts      { forceToday: n } makes the calendar pretend it is day n (demo only; the server never passes it).
+ *             { scoring: host } the scoring host (the server's, or the demo's):
+ *               host.settings                    the settings object the answers carry
+ *               host.day({ day, people: [{ who, notes, rating }], reveal })  -> the day's scoring
+ *               host.season({ who, days: [{ day, people: [{ who, rating, guess }], points }] })
+ *             The host only ever receives days the caller has sealed. Without a host both actions
+ *             answer status "off".
  *
  * Error codes: locked_day, already_submitted, not_submitted, bad_input, unknown_person.
  *
@@ -5415,7 +6649,7 @@ if (typeof window !== 'undefined') {
 var AdventCore = (function () {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
 
   var ROSTER = [
     { id: 'ben', name: 'Ben' },
@@ -6092,13 +7326,192 @@ var AdventCore = (function () {
     return threadAnswer(ctx, day, fresh);
   }
 
+  // ---------------------------------------------------------------- scoring (Caitlin's method)
+  //
+  // The maths and the outside calls belong to the host (opts.scoring, see handle()); what the
+  // caller may see is decided here, like everything else:
+  //   getScores  only for a day the caller has sealed (not_submitted otherwise), and the host is
+  //              handed nothing but that day's sealed entries and its reveal;
+  //   getSeason  the host is handed only the days the caller has sealed, and whatever it answers
+  //              is cut back to those days and those people before it leaves this file.
+
+  var SCORE_STATUSES = { off: true, pending: true, ready: true, error: true };
+
+  function byRoster(list) {
+    return list.slice().sort(function (a, b) { return rosterIndex(a.who) - rosterIndex(b.who); });
+  }
+
+  function shortCode(v) {
+    return typeof v === 'string' && /^[a-z0-9_]{1,40}$/.test(v) ? v : null;
+  }
+
+  function scoreStatus(v) {
+    return typeof v === 'string' && SCORE_STATUSES[v] ? v : 'error';
+  }
+
+  function listOf(v) {
+    return v && typeof v.length === 'number' && typeof v !== 'string' ? v : [];
+  }
+
+  // A number as given, or null: what the host answers is passed on only in the contract's shape.
+  function num(v) {
+    return typeof v === 'number' && isFinite(v) ? v : null;
+  }
+
+  function isAllowedId(allowed, id) {
+    return typeof id === 'string' && Object.prototype.hasOwnProperty.call(allowed, id);
+  }
+
+  function getScores(ctx, request) {
+    var who = requireWho(request.who);
+    var day = requireDay(request.day);
+    requireUnlocked(ctx, day);
+    requireSealed(ctx, who, day);
+    var sealed = byRoster(entriesForDay(ctx, day));
+    var allowed = {};
+    var people = [];
+    for (var i = 0; i < sealed.length; i++) {
+      allowed[sealed[i].who] = true;
+      people.push({ who: sealed[i].who, notes: sealed[i].notes, rating: sealed[i].rating });
+    }
+    var host = ctx.scoring;
+    var out = {
+      day: day, status: 'off', detail: 'not_available', sealed: sealed.length, of: ROSTER.length,
+      complete: sealed.length === ROSTER.length, settings: host && host.settings ? host.settings : null,
+      official: null, ranking: [], winner: null, agreement: [], mostInSync: null, rarest: [], scoredAt: null
+    };
+    if (!host || typeof host.day !== 'function') return out;
+    var res = host.day({ day: day, people: people, reveal: publicReveal(ctx.official, day) }) || {};
+    out.status = scoreStatus(res.status);
+    out.detail = shortCode(res.detail);
+    if (out.status === 'off') return out;
+    var j;
+    if (res.official && typeof res.official === 'object') {
+      var notes = [];
+      var given = listOf(res.official.notes);
+      for (j = 0; j < given.length; j++) notes.push(String(given[j]));
+      out.official = { source: str(res.official.source), label: str(res.official.label), notes: notes };
+    }
+    var ranking = listOf(res.ranking);
+    for (j = 0; j < ranking.length; j++) {
+      var row = ranking[j];
+      if (!row || !isAllowedId(allowed, row.who)) continue;
+      var matched = [];
+      var given2 = listOf(row.matched);
+      for (var m = 0; m < given2.length; m++) {
+        if (given2[m]) matched.push({ note: str(given2[m].note), official: str(given2[m].official), sim: num(given2[m].sim), counted: given2[m].counted === true });
+      }
+      var descriptors = [];
+      var given3 = listOf(row.descriptors);
+      for (m = 0; m < given3.length; m++) descriptors.push(String(given3[m]));
+      out.ranking.push({ who: row.who, score: num(row.score), closest: num(row.closest), descriptors: descriptors, matched: matched });
+    }
+    var agreement = listOf(res.agreement);
+    for (j = 0; j < agreement.length; j++) {
+      var a = agreement[j];
+      if (a && isAllowedId(allowed, a.a) && isAllowedId(allowed, a.b)) out.agreement.push({ a: a.a, b: a.b, score: a.score });
+    }
+    var sync = res.mostInSync;
+    if (sync && isAllowedId(allowed, sync.a) && isAllowedId(allowed, sync.b)) out.mostInSync = { a: sync.a, b: sync.b, score: sync.score };
+    var rarest = listOf(res.rarest);
+    for (j = 0; j < rarest.length; j++) {
+      if (rarest[j] && isAllowedId(allowed, rarest[j].who)) out.rarest.push({ note: str(rarest[j].note), who: rarest[j].who, rarity: num(rarest[j].rarity), nearest: str(rarest[j].nearest) });
+    }
+    out.winner = res.winner === 'tie' || isAllowedId(allowed, res.winner) ? res.winner : null;
+    out.scoredAt = typeof res.scoredAt === 'string' ? res.scoredAt : null;
+    return out;
+  }
+
+  function getSeason(ctx, request) {
+    var who = requireWho(request.who);
+    var all = entries(ctx);
+    var mine = {};
+    var i;
+    for (i = 0; i < all.length; i++) {
+      if (all[i].who === who && all[i].day <= ctx.clock.unlockedThrough) mine[all[i].day] = true;
+    }
+    var allowedDays = {};
+    var days = [];
+    for (var d = 1; d <= SEASON.days; d++) {
+      if (!mine[d]) continue;
+      allowedDays[d] = true;
+      var list = byRoster(entriesForDay(ctx, d));
+      var people = [];
+      for (i = 0; i < list.length; i++) {
+        var g = list[i].guess;
+        people.push({ who: list[i].who, rating: list[i].rating, guess: g && g.lat !== null ? { lat: g.lat, lon: g.lon } : null });
+      }
+      var reveal = publicReveal(ctx.official, d);
+      days.push({ day: d, people: people, points: reveal ? reveal.points : [] });
+    }
+    var host = ctx.scoring;
+    var out = {
+      status: 'off', detail: 'not_available', days: [], ties: 0, standings: [], rareAwards: [], adventurous: [],
+      rarestNotes: [], twins: [], mostInSync: null,
+      ratings: { days: [], rows: [], avgByDay: {}, favorites: [], mostDivisive: null },
+      map: []
+    };
+    if (!host || typeof host.season !== 'function') return out;
+    var res = host.season({ who: who, days: days }) || {};
+    out.status = scoreStatus(res.status) === 'off' ? 'off' : 'ready';
+    out.detail = shortCode(res.detail);
+    function dayOk(n) { return typeof n === 'number' && Object.prototype.hasOwnProperty.call(allowedDays, n); }
+    var r = res.ratings;
+    if (r && typeof r === 'object') {
+      var rd = listOf(r.days);
+      for (i = 0; i < rd.length; i++) if (dayOk(rd[i])) out.ratings.days.push(rd[i]);
+      var rows = listOf(r.rows);
+      for (i = 0; i < rows.length; i++) {
+        if (!rows[i] || rosterIndex(rows[i].who) === -1) continue;
+        var byDay = {};
+        for (var k in rows[i].byDay || {}) {
+          if (Object.prototype.hasOwnProperty.call(rows[i].byDay, k) && dayOk(Number(k))) byDay[k] = rows[i].byDay[k];
+        }
+        out.ratings.rows.push({ who: rows[i].who, byDay: byDay, avg: rows[i].avg === undefined ? null : rows[i].avg });
+      }
+      for (var key in r.avgByDay || {}) {
+        if (Object.prototype.hasOwnProperty.call(r.avgByDay, key) && dayOk(Number(key))) out.ratings.avgByDay[key] = r.avgByDay[key];
+      }
+      var fav = listOf(r.favorites);
+      for (i = 0; i < fav.length; i++) if (fav[i] && dayOk(fav[i].day)) out.ratings.favorites.push(fav[i]);
+      if (r.mostDivisive && dayOk(r.mostDivisive.day)) out.ratings.mostDivisive = r.mostDivisive;
+    }
+    var map = listOf(res.map);
+    for (i = 0; i < map.length; i++) if (map[i] && rosterIndex(map[i].who) !== -1) out.map.push(map[i]);
+    if (out.status === 'off') return out;
+    var counted = listOf(res.days);
+    for (i = 0; i < counted.length; i++) if (dayOk(counted[i])) out.days.push(counted[i]);
+    out.ties = typeof res.ties === 'number' ? res.ties : 0;
+    var lists = ['standings', 'rareAwards', 'adventurous'];
+    for (var n = 0; n < lists.length; n++) {
+      var src = listOf(res[lists[n]]);
+      for (i = 0; i < src.length; i++) if (src[i] && rosterIndex(src[i].who) !== -1) out[lists[n]].push(src[i]);
+    }
+    var notes = listOf(res.rarestNotes);
+    for (i = 0; i < notes.length; i++) {
+      if (notes[i] && dayOk(notes[i].day) && rosterIndex(notes[i].who) !== -1) {
+        out.rarestNotes.push({ note: str(notes[i].note), who: notes[i].who, day: notes[i].day, rarity: num(notes[i].rarity), nearest: str(notes[i].nearest) });
+      }
+    }
+    var twins = listOf(res.twins);
+    for (i = 0; i < twins.length; i++) {
+      if (twins[i] && rosterIndex(twins[i].a) !== -1 && rosterIndex(twins[i].b) !== -1) {
+        out.twins.push({ a: twins[i].a, b: twins[i].b, avg: num(twins[i].avg), days: num(twins[i].days) });
+      }
+    }
+    out.mostInSync = out.twins.length ? out.twins[0] : null;
+    return out;
+  }
+
   var ACTIONS = {
     getState: getState,
     getDay: getDay,
     submitEntry: submitEntry,
     setRating: setRating,
     postMessage: postMessage,
-    getMessages: getMessages
+    getMessages: getMessages,
+    getScores: getScores,
+    getSeason: getSeason
   };
 
   var WRITE_ACTIONS = { submitEntry: true, setRating: true, postMessage: true };
@@ -6109,6 +7522,7 @@ var AdventCore = (function () {
       var action = typeof request.action === 'string' ? request.action : '';
       if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) fail('bad_input');
       var ctx = makeContext(store, official, now, opts);
+      ctx.scoring = opts && opts.scoring && typeof opts.scoring === 'object' ? opts.scoring : null;
       return { ok: true, data: ACTIONS[action](ctx, request) };
     } catch (err) {
       if (err && err.adventCode) return { ok: false, error: err.adventCode };
@@ -6186,6 +7600,9 @@ if (typeof window !== 'undefined') {
  *   setRating(who, day, rating)
  *   postMessage(who, day, text [, cid])  -> { messages, submittedBy }
  *   getMessages(who, day, sinceId)       -> { messages, submittedBy }
+ *   getScores(who, day)                  Caitlin's scores for a day who has sealed; status "pending" is a
+ *                                        normal answer (ask again shortly), see docs/scoring-backend.md
+ *   getSeason(who)                       the season over the days who has sealed
  *   ping()                               -> { service, core, build, ... } (the server's health check)
  *   newCid()                             a fresh client id for one chat message
  *
@@ -7014,14 +8431,235 @@ var Backend = (function () {
     };
   }
 
+  // ------------------------------------------------------------ demo: scoring (invented, no network)
+  //
+  // The demo scores with Caitlin's real maths (AdventScoring) over stand-ins for the three outside
+  // services, as her own tests do: the "model" picks known flavour words out of the notes, an
+  // "embedding" is the sum of a small pseudo-random vector per word (so "dark chocolate" and
+  // "milk chocolate" are alike), and an n-gram "frequency" comes from a hash. Everything is
+  // deterministic. Like the server it keeps what it has scored (in memory) and never scores a
+  // person twice. On the open day, a day where someone new has sealed answers "pending" once
+  // before it is "ready", so the waiting state can be seen.
+
+  var Scoring = typeof AdventScoring !== 'undefined' ? AdventScoring : root.AdventScoring;
+  var DEMO_DIMS = 48;
+  var DEMO_EXTRA_WORDS = ['floral', 'fruity', 'nutty', 'smoky', 'chocolate', 'cocoa', 'silky', 'juicy', 'bright',
+    'sweet', 'spice', 'citrus', 'berry', 'stone fruit', 'toffee', 'brown sugar', 'cherry', 'lemon', 'orange', 'plum'];
+  var demoVocab = null;
+
+  function demoVocabulary() {
+    if (demoVocab) return demoVocab;
+    var seen = {};
+    var list = [];
+    function add(w) {
+      var k = String(w).toLowerCase();
+      if (!seen[k]) { seen[k] = true; list.push(k); }
+    }
+    for (var i = 0; i < DEMO_LOTS.length; i++) for (var j = 0; j < DEMO_LOTS[i][7].length; j++) add(DEMO_LOTS[i][7][j]);
+    for (i = 0; i < MISS_BANK.length; i++) add(MISS_BANK[i]);
+    for (i = 0; i < DEMO_EXTRA_WORDS.length; i++) add(DEMO_EXTRA_WORDS[i]);
+    list.sort(function (a, b) { return b.length - a.length; });     // longest first: "dark chocolate" before "chocolate"
+    demoVocab = list;
+    return list;
+  }
+
+  // The stand-in "model": known flavour phrases in the order they appear, else the text split on commas.
+  function demoExtract(text) {
+    var lower = String(text).toLowerCase();
+    var taken = [];
+    var found = [];
+    var vocab = demoVocabulary();
+    for (var i = 0; i < vocab.length; i++) {
+      var at = lower.indexOf(vocab[i]);
+      while (at !== -1) {
+        var end = at + vocab[i].length;
+        var clash = false;
+        for (var k = 0; k < taken.length; k++) if (at < taken[k][1] && end > taken[k][0]) clash = true;
+        var edgeOk = (at === 0 || !/[a-z]/.test(lower.charAt(at - 1))) && (end === lower.length || !/[a-z]/.test(lower.charAt(end)));
+        if (!clash && edgeOk) { taken.push([at, end]); found.push({ at: at, word: vocab[i] }); }
+        at = lower.indexOf(vocab[i], end);
+      }
+    }
+    found.sort(function (a, b) { return a.at - b.at; });
+    var out = found.map(function (f) { return f.word; });
+    if (!out.length) {
+      var parts = lower.split(/[,|;.\n]+/);
+      for (i = 0; i < parts.length && out.length < 6; i++) {
+        var p = parts[i].replace(/^\s+|\s+$/g, '');
+        if (p && p.split(/\s+/).length <= 3) out.push(p);
+      }
+    }
+    return out.slice(0, 8);
+  }
+
+  var demoWordVecs = {};
+  function demoWordVector(word) {
+    if (demoWordVecs[word]) return demoWordVecs[word];
+    var r = rng('vec|' + word);
+    var v = [];
+    for (var i = 0; i < DEMO_DIMS; i++) v.push(r() + r() + r() - 1.5);
+    demoWordVecs[word] = v;
+    return v;
+  }
+
+  function demoEmbed(text) {
+    var words = String(text).toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return !!w; });
+    var v = [];
+    for (var i = 0; i < DEMO_DIMS; i++) v.push(0);
+    if (!words.length) words = ['(empty)'];
+    for (var k = 0; k < words.length; k++) {
+      var wv = demoWordVector(words[k]);
+      for (i = 0; i < DEMO_DIMS; i++) v[i] += wv[i];
+    }
+    return v;
+  }
+
+  function demoFrequency(phrase) {
+    var h = hashStr('ngram|' + phrase);
+    if (h % 7 === 0) return Scoring.SETTINGS.notFound;
+    return Math.pow(10, -(3 + (h % 60) / 10));
+  }
+
+  var demoWheel = null;
+  function demoWheelData() {
+    if (!demoWheel) {
+      demoWheel = { terms: Scoring.WHEEL_TERMS.slice(), embeddings: Scoring.WHEEL_TERMS.map(function (t) { return demoEmbed(t.toLowerCase()); }) };
+    }
+    return demoWheel;
+  }
+
+  function demoPrepared(notes) {
+    var kept = Scoring.keptNotes(notes);
+    return { notes: kept, emb: kept.map(function (n) { return demoEmbed(n.toLowerCase()); }) };
+  }
+
+  // What the demo "has stored": day -> { official, people: { who: { text, result } }, agreement: { 'a|b': score } }
+  var demoScores = {};
+  var demoDeferred = {};
+
+  function demoScoreDay(day, people, reveal, allowPending) {
+    var store = demoScores[day] = demoScores[day] || { official: null, people: {}, agreement: {} };
+    if (!store.official) store.official = demoPrepared(reveal.notes.slice());
+    var missing = [];
+    var i;
+    for (i = 0; i < people.length; i++) {
+      var have = store.people[people[i].who];
+      if (!have || have.text !== people[i].notes) missing.push(people[i]);
+    }
+    var pending = false;
+    var key = day + '|' + missing.map(function (p) { return p.who; }).join(',');
+    if (missing.length && allowPending && !demoDeferred[key]) {
+      demoDeferred[key] = true;
+      pending = true;
+    } else {
+      var s = Scoring.SETTINGS;
+      var wheel = demoWheelData();
+      for (i = 0; i < missing.length; i++) {
+        var prep = demoPrepared(demoExtract(missing[i].notes));
+        var c = Scoring.compare(prep, store.official, s.rule);
+        var freqs = prep.notes.map(demoFrequency);
+        var rs = prep.notes.length ? Scoring.rarityScores(prep.notes, prep.emb, wheel.terms, wheel.embeddings, freqs) : [];
+        store.people[missing[i].who] = {
+          text: missing[i].notes, prep: prep, at: new Date(Date.now()).toISOString(),
+          result: { score: c.score, closest: c.closest_note, pairs: c.pairs },
+          rarity: rs.map(function (r) { return { note: r.note, rarity: r.rarity, nearest: r.wheel }; })
+        };
+      }
+    }
+    var stored = { official: { notes: store.official.notes.slice() }, people: [], agreement: [] };
+    var scored = [];
+    for (i = 0; i < people.length; i++) {
+      var p = store.people[people[i].who];
+      if (!p || p.text !== people[i].notes) continue;
+      scored.push({ who: people[i].who, p: p });
+      stored.people.push({
+        who: people[i].who, descriptors: p.prep.notes.slice(), score: p.result.score, closest: p.result.closest,
+        pairs: p.result.pairs, rarity: p.rarity, at: p.at
+      });
+    }
+    for (i = 0; i < scored.length; i++) {
+      for (var j = i + 1; j < scored.length; j++) {
+        var pair = scored[i].who + '|' + scored[j].who;
+        if (store.agreement[pair] === undefined) {
+          store.agreement[pair] = Scoring.compare(scored[i].p.prep, scored[j].p.prep, Scoring.SETTINGS.agreementRule).score;
+        }
+        stored.agreement.push({ a: scored[i].who, b: scored[j].who, score: store.agreement[pair] });
+      }
+    }
+    return { pending: pending, stored: stored };
+  }
+
+  function demoScoringSettings() {
+    var s = Scoring.SETTINGS;
+    return { extractionModel: s.extractionModel, effort: s.effort, embeddingModel: s.embeddingModel, rule: s.rule, agreementRule: s.agreementRule, threshold: s.threshold };
+  }
+
+  var demoScoring = {
+    settings: Scoring ? demoScoringSettings() : null,
+    day: function (input) {
+      if (!Scoring) return { status: 'off', detail: 'not_available' };
+      if (!input.reveal || !input.reveal.notes || !input.reveal.notes.length) return { status: 'error', detail: 'no_reveal' };
+      var w = world;
+      var isOpenDay = !!(w && w.clock.phase === 'during' && input.day === w.clock.today);
+      var res = demoScoreDay(input.day, input.people, input.reveal, isOpenDay);
+      var answer = Scoring.dayAnswer(res.stored);
+      answer.status = res.pending ? 'pending' : 'ready';
+      answer.detail = res.pending ? 'working' : null;
+      return answer;
+    },
+    season: function (input) {
+      var roster = Core.ROSTER.map(function (p) { return p.id; });
+      var ratings = Scoring ? Scoring.ratings(input.days.map(function (d) {
+        var r = {};
+        for (var i = 0; i < d.people.length; i++) r[d.people[i].who] = d.people[i].rating;
+        return { day: d.day, ratings: r };
+      }), roster) : null;
+      var map = Scoring ? Scoring.mapStandings(input.days.map(function (d) {
+        var guesses = [];
+        for (var i = 0; i < d.people.length; i++) {
+          var g = d.people[i].guess;
+          if (g && typeof g.lat === 'number' && typeof g.lon === 'number') guesses.push({ who: d.people[i].who, lat: g.lat, lon: g.lon });
+        }
+        return { day: d.day, points: d.points, guesses: guesses };
+      }), roster) : [];
+      if (!Scoring) return { status: 'off', detail: 'not_available', ratings: ratings, map: map };
+      var w = world;
+      var stored = [];
+      for (var i = 0; i < input.days.length; i++) {
+        var d = input.days[i];
+        var reveal = DEMO_REVEALS[String(d.day)];
+        var dayStore = demoScores[d.day];
+        // the season never computes: a day nobody has asked about yet is worked out here only
+        // because the demo has no server that did it earlier; the open day's waiting state stays
+        var people = [];
+        var all = demoStore(null, w).listEntries();
+        for (var k = 0; k < d.people.length; k++) {
+          for (var e = 0; e < all.length; e++) {
+            if (Number(all[e].day) === d.day && all[e].who === d.people[k].who) { people.push({ who: all[e].who, notes: all[e].notes }); break; }
+          }
+        }
+        if (!dayStore && w && w.clock.phase === 'during' && d.day === w.clock.today) continue;
+        var res = demoScoreDay(d.day, people, reveal, false);
+        if (res.stored.people.length) stored.push({ day: d.day, people: res.stored.people, agreement: res.stored.agreement });
+      }
+      var s = Scoring.season(stored, roster);
+      return {
+        status: 'ready', detail: null, days: s.days, ties: s.ties, standings: s.standings, rareAwards: s.rareAwards,
+        adventurous: s.adventurous, rarestNotes: s.rarestNotes, twins: s.twins, mostInSync: s.mostInSync,
+        ratings: ratings, map: map
+      };
+    }
+  };
+
   function demoHandle(request, viewer) {
     var realMs = Date.now();
     var w = getWorld(realMs);
     var looking = viewer === undefined ? Core.normaliseWho(request.who) : viewer;
     var store = demoStore(looking, w);
     // The calendar was read off the real clock above; the pretend "now" must not move it.
-    var pinned = w.clock.phase === 'during' ? { forceToday: w.clock.today } : null;
-    return Core.handle(store, DEMO_REVEALS, demoNowMs(realMs, w, looking), request, pinned);
+    var opts = { scoring: demoScoring };
+    if (w.clock.phase === 'during') opts.forceToday = w.clock.today;
+    return Core.handle(store, DEMO_REVEALS, demoNowMs(realMs, w, looking), request, opts);
   }
 
   // Now and then a friend answers a few seconds after the visitor posts, so polling has
@@ -7136,6 +8774,15 @@ var Backend = (function () {
     getMessages: function (who, day, sinceId) {
       return send({ action: 'getMessages', who: orNull(who), day: orNull(day), sinceId: orNull(sinceId) });
     },
+    // Caitlin's scores for a day who has sealed (not_submitted otherwise). status "pending" is a
+    // normal answer: ask again in a few seconds. See docs/scoring-backend.md for the shape.
+    getScores: function (who, day) {
+      return send({ action: 'getScores', who: orNull(who), day: orNull(day) });
+    },
+    // The season over the days who has sealed: standings, rarity awards, twins, ratings, the map.
+    getSeason: function (who) {
+      return send({ action: 'getSeason', who: orNull(who) });
+    },
     // The server's health check: { service, core, build, page, same, sheet, tabs, ready, reveals }.
     // It opens the spreadsheet, so it is for a diagnostics corner, not for every page load.
     ping: function () {
@@ -7159,6 +8806,8 @@ var Backend = (function () {
       for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
       timers = [];
       repliedOnDay = {};
+      demoScores = {};
+      demoDeferred = {};
       persisted = { entries: [], messages: [] };
       storageRemove(STORAGE_KEY);
       world = null;
@@ -7181,6 +8830,26 @@ var Backend = (function () {
       if (!(n >= 1 && n <= Core.SEASON.days)) return Promise.reject(makeError('bad_input'));
       var seed = seedEntry(n, id, getWorld(Date.now()).baseOf(n));
       return api.submitEntry(id, n, { notes: seed.notes, rating: seed.rating, guess: seed.guess });
+    },
+    // Seal days from..through (default: day 1 to yesterday) for someone with that person's invented
+    // notes, skipping days already sealed: a season to look at in the demo. Answers the days sealed.
+    demoFillSeason: function (who, through, from) {
+      if (transport !== 'demo') return Promise.reject(makeError('bad_input', 'demo_only'));
+      var id = Core.normaliseWho(who);
+      if (!id) return Promise.reject(makeError('unknown_person'));
+      var w = getWorld(Date.now());
+      var last = through === undefined || through === null ? Math.max(0, w.clock.unlockedThrough - 1) : Math.min(Math.floor(Number(through)), w.clock.unlockedThrough);
+      var first = from === undefined || from === null ? 1 : Math.max(1, Math.floor(Number(from)));
+      var sealed = {};
+      var all = demoStore(id, w).listEntries();
+      for (var i = 0; i < all.length; i++) if (all[i].who === id) sealed[Number(all[i].day)] = true;
+      var days = [];
+      for (var d = first; d <= last; d++) if (!sealed[d]) days.push(d);
+      var chain = Promise.resolve();
+      days.forEach(function (day) {
+        chain = chain.then(function () { return api.demoFill(id, day); });
+      });
+      return chain.then(function () { return days; });
     },
     // The next friend who has not sealed that day does so now (handy for trying what the page does
     // when someone arrives while a day is open). Answers the id of who sealed, or null if all have.
@@ -7232,6 +8901,7 @@ if (typeof window !== 'undefined') {
  *   6 shell          demo ribbon, header, the string of lights
  *   7 screens        App.screens.who / calendar / day
  *   8 day views      App.views.dayForm / dayLocked / dayReveal / daySealed
+ *   8b scores        "How close were we?" on a sealed day (scoresCard), and App.screens.season, the scoreboard
  *   9 boot + hooks   window.__advent
  *
  * HOW A DAY MOVES
@@ -7512,7 +9182,8 @@ var App = (function () {
   }
 
   function parseRoute(hash) {
-    var m = /^#\/(who|calendar|day)(?:\/(\d{1,2}))?$/.exec(String(hash || ''));
+    var m = /^#\/(who|calendar|day|season)(?:\/(\d{1,2}))?$/.exec(String(hash || ''));
+    if (m && m[1] !== 'day' && m[2]) return null;
     if (!m) return null;
     return { screen: m[1], day: m[2] ? Number(m[2]) : null };
   }
@@ -8234,7 +9905,9 @@ var App = (function () {
   var current = null;                                      // { cleanups: [] }
   var renderCount = 0;
   var shell = { app: null, ribbon: null, header: null, lights: null, main: null };
-  var hooks = { mapRun: null, pollMs: 12000 };             // for tests: the map animation in flight, the chat poll interval
+  // for tests: the map animation in flight, the chat poll interval, and how often (and how many times
+  // in a row) a day's scores are asked for again while the server says they are still being worked out
+  var hooks = { mapRun: null, pollMs: 12000, scoresPollMs: 2500, scoresTries: 8 };
 
   function setWho(id) {
     id = validWho(id);
@@ -8602,7 +10275,7 @@ var App = (function () {
       measureShell();
       return;
     }
-    if (state.screen === 'day') {
+    if (state.screen === 'day' || state.screen === 'season') {
       header.appendChild(ui.button('Calendar', {
         class: 'topbar__back', icon: 'arrow-left', iconPx: 20, test: 'back',
         onClick: function () { go({ screen: 'calendar' }); }
@@ -8873,7 +10546,9 @@ var App = (function () {
     var scene = h('div', { class: 'calscene', 'aria-hidden': 'true', hidden: true },
       h('span', { class: 'calscene__tree' }, art.icon('tree', { scale: 3 })),
       h('span', { class: 'calscene__gift' }, art.icon('gift', { scale: 2 })));
-    add(el, [hero, grid, scene]);
+    // the season's scoreboard: standings, the map game, ratings (only days this person has sealed)
+    var boardLink = ui.button('Scoreboard', { kind: 'quiet', block: true, icon: 'trophy', iconAfter: 'arrow-right', iconPx: 24, class: 'calboard', test: 'scoreboard-open', onClick: function () { go({ screen: 'season' }); } });
+    add(el, [hero, boardLink, grid, scene]);
     var drawn = '';
     var cat = null;
     ctx.onLeave(function () { if (cat) cat.stop(); });
@@ -10092,6 +11767,9 @@ var App = (function () {
       if (doc.fonts && doc.fonts.ready && doc.fonts.ready.then) doc.fonts.ready.then(seatDoc, function () { /* stay as seated */ });
     } catch (e) { /* stay as seated */ }
 
+    // ---- how close were we? (its own call: a slow answer never holds up the notes or the chat)
+    var scores = scoresCard(day, who, function () { return !gone && ctx.alive(); });
+
     // ---- the coffee, and the map with everybody's pin
     function dropBoard() {
       if (board && board.destroy) { try { board.destroy(); } catch (e) { /* already gone */ } }
@@ -10100,9 +11778,11 @@ var App = (function () {
     function drawCoffee() {
       var sec = byId.coffee.el;
       dropBoard();
+      if (scores.el.parentNode) scores.el.parentNode.removeChild(scores.el);      // kept (and still ticking) across redraws
       art.stopIn(sec);
       clear(sec);
       sec.appendChild(coffeeCard(d, who));
+      sec.appendChild(scores.el);
       if (!d.reveal || !mapReady(d.reveal)) return;
       var boardHost = h('div', { class: 'boardhost', test: 'board' });
       sec.appendChild(ui.panel('Where it grew', { class: 'mappanel', test: 'map-panel' },
@@ -10565,7 +12245,9 @@ var App = (function () {
     function apply(fresh, force) {
       if (!fresh || !fresh.submitted) return;
       var changed = force || shape(fresh) !== shape(d);
+      var arrived = (fresh.submittedBy || []).length > (d.submittedBy || []).length || (!!fresh.reveal && !d.reveal);
       d = fresh;
+      if (arrived) scores.refresh();                          // someone new has sealed: their score is worked out now
       lastFull = Date.now();
       if (changed) {
         drawCoffee();
@@ -10584,6 +12266,7 @@ var App = (function () {
     drawCoffee();
     drawNotes();
     drawChat();
+    scores.start();
     setActive('coffee');
     rootEl.classList.add('has-compose');
 
@@ -10606,10 +12289,551 @@ var App = (function () {
         gone = true;
         if (pollTimer) clearInterval(pollTimer);
         listeners.forEach(function (off) { off(); });
+        scores.destroy();
         dropBoard();
         rootEl.classList.remove('has-compose');
       }
     };
+  };
+
+  /* ================================================================== 8b scores */
+
+  /*
+   * HOW CLOSE WERE WE? Caitlin's scoring, worked out by the server (docs/scoring-backend.md):
+   * the flavours each person named are paired with the roaster's, and a score from 0 to 1 says
+   * how close they came. Two places show it:
+   *   scoresCard()     on a sealed day, in the coffee section under the coffee card
+   *   screens.season   the scoreboard: standings, the map game, rare notes, ratings, taste twins
+   * Both come from calls of their own (getScores, getSeason), never with the day, so a slow
+   * answer never holds up the notes or the chat. Everything people wrote (their flavour words
+   * included) goes in as text, never as HTML.
+   */
+
+  // Numbers are printed the way her page prints them (Python's f"{x:.2f}": half to even on the
+  // exact value, so 7.25 shows as 7.2 where toFixed says 7.3), when AdventScoring is in the page.
+  function pyFixed(v, n) {
+    var S = typeof AdventScoring !== 'undefined' ? AdventScoring : null;
+    return S && typeof S.pyFixed === 'function' ? S.pyFixed(v, n) : v.toFixed(n);
+  }
+
+  function pyRound9(v) {
+    var S = typeof AdventScoring !== 'undefined' ? AdventScoring : null;
+    var x = Number(v);
+    return S && typeof S.pyRound === 'function' ? S.pyRound(x, 9) : Number(x.toFixed(9));
+  }
+
+  function scoreText(v) {
+    return typeof v === 'number' && v === v ? pyFixed(v, 2) : '?';
+  }
+
+  // Python's round(x, 9) is what her winner rule compares (score, then closest note).
+  function sameScore(a, b) {
+    return !!a && !!b && pyRound9(a.score) === pyRound9(b.score) && pyRound9(a.closest) === pyRound9(b.closest);
+  }
+
+  // "1 to 6, 8 and 9": a list of day numbers, short.
+  function dayRanges(days) {
+    var list = days.slice().sort(function (a, b) { return a - b; });
+    var parts = [];
+    for (var i = 0; i < list.length; i++) {
+      var start = list[i];
+      while (i + 1 < list.length && list[i + 1] === list[i] + 1) i++;
+      parts.push(list[i] - start >= 2 ? start + ' to ' + list[i] : (list[i] === start ? String(start) : start + ', ' + list[i]));
+    }
+    return joinWords(parts);
+  }
+
+  // "red cherry -> cherry": one of my flavours and the roaster's it was paired with.
+  function flavourPair(mine, theirs) {
+    return [
+      h('span', { class: 'fpair__mine', dir: 'auto', text: mine }),
+      h('span', { class: 'fpair__arrow', 'aria-hidden': 'true' }, art.icon('arrow-right', { px: 16, mono: true })),
+      h('span', { class: 'sr-only', text: ' paired with ' }),
+      h('span', { class: 'fpair__theirs', dir: 'auto', text: theirs })
+    ];
+  }
+
+  // A pixel bar for a score from 0 to 1.
+  function scoreBar(score, kind) {
+    var part = clamp(typeof score === 'number' && score === score ? score : 0, 0, 1);
+    return h('span', { class: 'scorebar' + (kind ? ' scorebar--' + kind : ''), 'aria-hidden': 'true' },
+      h('i', { class: 'scorebar__fill', style: { width: (Math.round(part * 1000) / 10) + '%' } }));
+  }
+
+  /*
+   * The card on a sealed day. Returns { el, start(), refresh(), destroy() }. alive() says whether
+   * the day it belongs to is still on screen. It asks once when started, again (refresh) when
+   * someone new has sealed, and while the server answers "pending" every hooks.scoresPollMs for
+   * at most hooks.scoresTries tries in a row, then offers "Try again". "off" shows nothing at all,
+   * "error" one quiet line with a retry. A failed call never gets a toast: the day is what counts.
+   */
+  function scoresCard(day, who, alive) {
+    var el = h('div', { class: 'scoreshost', test: 'scores-host' });
+    var gone = false;
+    var timer = null;
+    var tries = 0;
+    var asking = false;
+    var askAgain = false;
+    var shown = null;                                          // the answer on screen
+    var placeholder = null;
+    var howOpen = false;
+    var offKey = scoped('scores-off');                         // "scoring is off here": no waiting card on the next day either
+
+    function live() { return !gone && alive() && who === state.who; }
+    function stopTimer() { if (timer) clearTimeout(timer); timer = null; }
+    function cache() { return data.scores || (data.scores = {}); }
+
+    function paint(node) {
+      art.stopIn(el);
+      clear(el);
+      el.hidden = !node;
+      if (node) el.appendChild(node);
+    }
+
+    function ask() {
+      stopTimer();
+      if (!live()) return;
+      if (asking) { askAgain = true; return; }
+      var B = backend();
+      if (!B || typeof B.getScores !== 'function') { paint(null); return; }
+      asking = true;
+      tries++;
+      api.call('getScores', [who, day], { quiet: true }).then(function (res) {
+        asking = false;
+        if (!live()) return;
+        take(res);
+        if (askAgain) { askAgain = false; tries = 0; ask(); }
+      }, function (err) {
+        asking = false;
+        if (!live()) return;
+        if (askAgain) { askAgain = false; tries = 0; ask(); return; }
+        if (err && (err.code === 'not_submitted' || err.code === 'locked_day' || err.code === 'unknown_person')) { paint(null); return; }
+        if (shown && shown.status === 'ready') return;         // keep what is on screen
+        draw({ status: 'failed' });
+      });
+    }
+
+    function take(res) {
+      if (!res || typeof res !== 'object' || !res.status) { draw({ status: 'failed' }); return; }
+      if (res.status === 'off') {
+        store.set(offKey, true);
+        delete cache()[day];
+        shown = res;
+        paint(null);
+        return;
+      }
+      store.remove(offKey);
+      if (res.status === 'ready') cache()[day] = res;
+      if (res.status === 'pending') {
+        var tired = tries >= hooks.scoresTries;
+        if (!tired) timer = setTimeout(ask, hooks.scoresPollMs);
+        // what is already on screen stays while the newcomer is worked out
+        if (shown && shown.status === 'ready' && !(res.ranking && res.ranking.length > shown.ranking.length)) {
+          drawWaitingOver(shown, tired);
+          return;
+        }
+        draw(res, tired);
+        return;
+      }
+      draw(res);
+    }
+
+    function retry() {
+      tries = 0;
+      if (!shown || shown.status !== 'ready') draw({ status: 'pending', ranking: [] });
+      ask();
+    }
+
+    // ---- what the card says
+
+    function waiting(res, tired) {
+      var detail = res && res.detail;
+      var line = detail === 'busy' ? 'Another phone is comparing notes right now. Nearly there...' :
+        (detail === 'rate_limited' ? 'The flavour reader is catching its breath...' : 'Comparing notes with the roaster...');
+      if (tired) {
+        return h('div', { class: 'scorewait is-tired', test: 'scores-tired' },
+          h('span', { class: 'scorewait__art' }, art.icon('mug', { px: 48 })),
+          h('div', { class: 'grow' },
+            h('p', { text: 'Still comparing. It can take a little while.' }),
+            ui.button('Try again', { kind: 'quiet', small: true, test: 'scores-retry', onClick: retry })));
+      }
+      return h('div', { class: 'scorewait', role: 'status', test: 'scores-waiting' },
+        h('span', { class: 'scorewait__art' }, art.icon('mug-steam', { px: 48, animate: !reducedMotion() })),
+        h('div', { class: 'grow' },
+          h('p', { text: line }),
+          h('div', { class: 'loading__dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'))));
+    }
+
+    function howItWorks(settings) {
+      settings = settings || {};
+      var body = h('div', { class: 'scorehow__body', hidden: !howOpen, id: 'scorehow-' + day },
+        h('p', { text: 'A language model picks the flavour words out of each person\'s notes and out of the roaster\'s.' }),
+        h('p', { text: 'Each of your flavours is paired with the roaster\'s flavour nearest in meaning. A pair counts when the two are more than ' +
+          (typeof settings.threshold === 'number' ? Math.round(settings.threshold * 100) + '% ' : 'halfway ') + 'alike.' }),
+        h('p', { text: (settings.rule === 'soft_f2' ? 'The score, from 0 to 1, rewards finding the roaster\'s flavours more than it minds a few extra ones.' :
+          'The score, from 0 to 1, weighs the roaster\'s flavours you found against the extra ones you named.') + ' It is Caitlin\'s method, unchanged.' }));
+      var chev = h('span', { class: 'brew__chev' + (howOpen ? ' is-open' : '') }, art.icon('arrow-right', { px: 16, mono: true }));
+      var toggle = h('button', {
+        class: 'scorehow__toggle', type: 'button', test: 'score-how-toggle', 'aria-expanded': howOpen ? 'true' : 'false', 'aria-controls': 'scorehow-' + day,
+        on: {
+          click: function () {
+            howOpen = !howOpen;
+            body.hidden = !howOpen;
+            chev.classList.toggle('is-open', howOpen);
+            toggle.setAttribute('aria-expanded', howOpen ? 'true' : 'false');
+          }
+        }
+      }, chev, h('span', { text: 'How this works' }));
+      return h('div', { class: 'scorehow', test: 'score-how' }, toggle, body);
+    }
+
+    function personRow(r, res, top, tied) {
+      var isMe = r.who === who;
+      var isTop = res.winner === r.who || (res.winner === 'tie' && tied);
+      var matched = r.matched || [];
+      var counted = matched.filter(function (m) { return m.counted; });
+      var faint = matched.filter(function (m) { return !m.counted; });
+      var pairs;
+      if (!matched.length) {
+        pairs = h('p', { class: 'scorerow__none', test: 'score-nothing', text: (r.descriptors || []).length ? 'Nothing to pair yet.' : 'No flavour words picked out of these notes.' });
+      } else if (!counted.length) {
+        var near = matched[0];
+        pairs = h('p', { class: 'scorerow__none', test: 'score-nomatch' },
+          h('span', { text: 'No match ' }),
+          h('span', { class: 'scorerow__closest' }, h('span', { class: 'scorerow__lead', text: '(closest: ' }), flavourPair(near.note, near.official), ')'));
+      } else {
+        pairs = h('ul', { class: 'fpairs', test: 'score-pairs' },
+          counted.map(function (m) { return h('li', { class: 'fpair' }, flavourPair(m.note, m.official)); }),
+          faint.map(function (m) { return h('li', { class: 'fpair is-faint' }, flavourPair(m.note, m.official), h('span', { class: 'sr-only', text: ' (did not count)' })); }));
+      }
+      var mark = null;
+      if (isTop && res.winner === 'tie') {
+        mark = h('span', { class: 'scorerow__mark', test: 'score-tie', title: 'Tied for the top' }, art.icon('star', { scale: 2 }), h('span', { class: 'sr-only', text: 'tied for the top' }));
+      } else if (isTop) {
+        mark = h('span', { class: 'scorerow__mark', test: 'score-winner', title: 'Closest today' }, art.icon('trophy', { scale: 2 }), h('span', { class: 'sr-only', text: 'closest today' }));
+      }
+      return h('li', { class: 'scorerow' + (isMe ? ' is-me' : '') + (isTop ? ' is-top' : ''), test: 'score-row', 'data-who': r.who, 'data-me': isMe ? 'yes' : null },
+        h('div', { class: 'scorerow__head' },
+          art.face(r.who, 44),
+          h('div', { class: 'scorerow__who' },
+            h('span', { class: 'scorerow__name', text: nameOf(r.who) }),
+            isMe ? h('span', { class: 'badge badge--gold', test: 'score-me', text: 'YOU' }) : null,
+            mark),
+          h('div', { class: 'scorerow__num', 'aria-label': 'score ' + scoreText(r.score) + ' out of 1' }, scoreText(r.score))),
+        scoreBar(r.score, isTop ? 'top' : (isMe ? 'me' : null)),
+        pairs);
+    }
+
+    function draw(res, tired) {
+      shown = res;
+      var status = res.status;
+      if (status === 'failed' || status === 'error') {
+        var why = status === 'failed' ? 'Could not fetch the scores just now.' :
+          (res.detail === 'no_reveal' ? 'The scores come once the roaster\'s notes are in.' : 'The scores could not be worked out just now.');
+        paint(h('div', { class: 'scorequiet', test: 'scores', 'data-status': status, 'data-detail': res.detail || '' },
+          h('span', { class: 'scorequiet__art' }, art.icon('mug', { scale: 2 })),
+          h('p', { class: 'grow', text: why }),
+          ui.button('Try again', { kind: 'quiet', small: true, test: 'scores-retry', onClick: retry })));
+        return;
+      }
+      var ranking = (res.ranking || []).filter(function (r) { return r && personById(r.who); });
+      var top = ranking[0] || null;
+      var panel = ui.panel('How close were we?', { class: 'scores', test: 'scores', 'data-detail': res.detail || '' });
+      panel.setAttribute('data-status', status);
+      panel.appendChild(h('p', { class: 'scores__intro', text: 'Scores compare the flavours each person named with the roaster\'s notes.' }));
+      if (status === 'pending') panel.appendChild(waiting(res, tired));
+      if (ranking.length) {
+        var sealedN = typeof res.sealed === 'number' ? res.sealed : ranking.length;
+        if (!res.complete) {
+          panel.appendChild(h('p', { class: 'scores__sofar', test: 'scores-so-far' },
+            art.icon('clock', { px: 20 }), h('span', { text: 'So far: ' + sealedN + ' of ' + (res.of || ROSTER.length) + ' sealed.' })));
+        }
+        if (res.winner === 'tie') panel.appendChild(h('p', { class: 'scores__tie', test: 'scores-tie-line' }, art.icon('star', { scale: 2 }), h('span', { text: 'A tie at the top!' })));
+        panel.appendChild(h('ol', { class: 'scorelist', test: 'score-list' },
+          ranking.map(function (r) { return personRow(r, res, top, sameScore(r, top)); })));
+        var extras = [];
+        var rare = (res.rarest || [])[0];
+        if (rare && personById(rare.who)) {
+          extras.push(h('div', { class: 'scorehi', test: 'score-rarest' },
+            h('span', { class: 'scorehi__art' }, art.icon('sparkle', { scale: 2 })),
+            h('div', { class: 'grow' },
+              h('div', { class: 'scorehi__k', text: 'Rarest note' }),
+              h('div', { class: 'scorehi__v' }, h('span', { class: 'scorehi__note', dir: 'auto', text: rare.note }), ', from ' + (rare.who === who ? 'you' : nameOf(rare.who))),
+              rare.nearest ? h('div', { class: 'scorehi__s', text: 'nearest on the flavour wheel: ' + String(rare.nearest).toLowerCase() }) : null)));
+        }
+        var sync = res.mostInSync;
+        if (sync && personById(sync.a) && personById(sync.b) && sync.score > 0) {
+          extras.push(h('div', { class: 'scorehi', test: 'score-sync' },
+            h('span', { class: 'scorehi__art scorehi__faces' }, art.face(sync.a, 28), art.face(sync.b, 28)),
+            h('div', { class: 'grow' },
+              h('div', { class: 'scorehi__k', text: 'Most in sync' }),
+              h('div', { class: 'scorehi__v', text: nameOf(sync.a) + ' & ' + nameOf(sync.b) + ', ' + scoreText(sync.score) }))));
+        }
+        if (extras.length) panel.appendChild(h('div', { class: 'scorehis' }, extras));
+      } else if (status === 'ready') {
+        panel.appendChild(h('p', { class: 'scorerow__none', text: 'Nothing to compare yet.' }));
+      }
+      panel.appendChild(howItWorks(res.settings));
+      panel.appendChild(ui.button('Season scoreboard', { kind: 'quiet', block: true, small: true, icon: 'trophy', iconPx: 20, test: 'scores-season', onClick: function () { go({ screen: 'season' }); } }));
+      paint(panel);
+    }
+
+    // The ranking stays; a small waiting strip says someone new is being worked out.
+    function drawWaitingOver(res, tired) {
+      draw(res);
+      shown = res;
+      var panel = el.firstChild;
+      var intro = panel && panel.querySelector('.scores__intro');
+      if (intro) intro.parentNode.insertBefore(waiting({ detail: null }, tired), intro.nextSibling);
+      if (panel) panel.setAttribute('data-status', 'pending');
+    }
+
+    return {
+      el: el,
+      start: function () {
+        var had = cache()[day];
+        if (had) draw(had);
+        else if (store.get(offKey)) paint(null);
+        else {
+          // a quiet stand-in while the first answer is on its way (it can take a while on a new day)
+          el.hidden = true;
+          placeholder = setTimeout(function () { if (live() && !shown) draw({ status: 'pending', ranking: [] }); }, 600);
+        }
+        ask();
+      },
+      refresh: function () { tries = 0; ask(); },
+      destroy: function () {
+        gone = true;
+        stopTimer();
+        if (placeholder) clearTimeout(placeholder);
+        art.stopIn(el);
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------ the season's scoreboard
+  screens.season = function (ctx) {
+    var el = ctx.el;
+    var who = state.who;
+    el.classList.add('season');
+    var sub = h('p', { class: 'seasonhead__sub', test: 'season-days' });
+    var head = h('div', { class: 'seasonhead' },
+      h('span', { class: 'seasonhead__art', 'aria-hidden': 'true' }, art.deco('trophy', { scale: 3 })),
+      h('div', { class: 'grow' },
+        h('h1', { class: 'seasonhead__title', test: 'season-title', text: 'Scoreboard' }),
+        sub));
+    var body = h('div', { class: 'stack stack--loose', test: 'season' });
+    var foot = h('div', { class: 'seasonfoot' },
+      ui.button('Calendar', { kind: 'gold', block: true, icon: 'arrow-left', iconPx: 20, test: 'season-cal', onClick: function () { go({ screen: 'calendar' }); } }));
+    add(el, [head, body, foot]);
+
+    function people(list) {
+      return (list || []).filter(function (r) { return r && personById(r.who); });
+    }
+
+    function youBadge(id) {
+      return id === who ? h('span', { class: 'badge badge--gold', text: 'YOU' }) : null;
+    }
+
+    // one person's line: face, name (and what else), and one or two numbers on the right
+    function boardRow(id, rank, subText, stats, test) {
+      return h('li', { class: 'boardrow' + (id === who ? ' is-me' : ''), test: test, 'data-who': id },
+        rank ? h('span', { class: 'boardrow__rank', text: String(rank) }) : null,
+        art.face(id, 44),
+        h('div', { class: 'boardrow__who' },
+          h('div', { class: 'boardrow__name' }, h('span', { text: nameOf(id) }), youBadge(id)),
+          subText ? h('div', { class: 'boardrow__sub', text: subText }) : null),
+        stats.map(function (st) {
+          return h('div', { class: 'boardrow__stat' + (st.wide ? ' is-wide' : '') },
+            h('span', { class: 'boardrow__num', text: st.value }), h('span', { class: 'boardrow__k', text: st.label }));
+        }));
+    }
+
+    function standings(s) {
+      var rows = people(s.standings);
+      if (!rows.length) return null;
+      return ui.panel('Standings', { class: 'seasonpanel', test: 'season-standings' },
+        h('p', { class: 'hint', text: 'Days won (closest to the roaster) first, then the average score. Under each name: days tasted, and ties for the top.' }),
+        h('ol', { class: 'board' }, rows.map(function (r, i) {
+          var bits = [r.daysTasted + (r.daysTasted === 1 ? ' day' : ' days')];
+          if (r.ties) bits.push(r.ties + (r.ties === 1 ? ' tie' : ' ties'));
+          return boardRow(r.who, i + 1, bits.join(', '), [
+            { value: String(r.daysWon || 0), label: 'won' },
+            { value: r.daysTasted ? scoreText(r.avgScore) : '-', label: 'avg' }
+          ], 'season-standing');
+        })));
+    }
+
+    function mapPoints(s) {
+      var rows = people(s.map);
+      if (!rows.length) return null;
+      var any = rows.some(function (r) { return r.guesses > 0; });
+      return ui.panel('Map points', { class: 'seasonpanel', test: 'season-map' },
+        h('p', { class: 'hint', text: any ? 'The guess-where-it-grew game: up to 5,000 points a day, more the closer the pin.' : 'Nobody has dropped a pin on these days yet.' }),
+        any ? h('ol', { class: 'board' }, rows.map(function (r, i) {
+          var subText = r.guesses ? r.guesses + (r.guesses === 1 ? ' guess' : ' guesses') + (typeof r.bestKm === 'number' ? ', best ' + fmtNum(r.bestKm) + ' km off' : '') : 'no pins yet';
+          return boardRow(r.who, i + 1, subText, [{ value: fmtNum(r.points || 0), label: 'points', wide: true }], 'season-map-row');
+        })) : null);
+    }
+
+    function rareNotes(s) {
+      var awards = people(s.rareAwards).filter(function (r) { return r.count > 0; });
+      var adv = people(s.adventurous)[0] || null;
+      var notes = people(s.rarestNotes);
+      if (!awards.length && !adv && !notes.length) return null;
+      var panel = ui.panel('Rare notes', { class: 'seasonpanel', test: 'season-rare' },
+        h('p', { class: 'hint', text: 'Rarity mixes how far a flavour sits from the usual flavour wheel with how seldom the words turn up in print.' }));
+      if (awards.length) {
+        panel.appendChild(h('div', { class: 'seasonsub' },
+          h('div', { class: 'seasonsub__k', text: 'Rarest note of the day, most often' }),
+          h('ul', { class: 'awards' }, awards.map(function (r) {
+            return h('li', { class: 'award' + (r.who === who ? ' is-me' : ''), 'data-who': r.who },
+              art.face(r.who, 28), h('span', { text: nameOf(r.who) }), h('span', { class: 'badge badge--quiet', text: String(r.count) }));
+          }))));
+      }
+      if (adv) {
+        panel.appendChild(h('div', { class: 'seasonsub' },
+          h('div', { class: 'seasonsub__k', text: 'Most adventurous palate' }),
+          h('div', { class: 'seasonbest' + (adv.who === who ? ' is-me' : ''), test: 'season-adventurous' },
+            art.face(adv.who, 44),
+            h('div', { class: 'grow' },
+              h('div', { class: 'boardrow__name' }, h('span', { text: nameOf(adv.who) }), youBadge(adv.who)),
+              h('div', { class: 'boardrow__sub', text: 'average rarity ' + scoreText(adv.avgRarity) + ' over ' + adv.notes + (adv.notes === 1 ? ' note' : ' notes') })))));
+      }
+      if (notes.length) {
+        panel.appendChild(h('div', { class: 'seasonsub' },
+          h('div', { class: 'seasonsub__k', text: 'The rarest notes so far' }),
+          h('ol', { class: 'rarelist', test: 'season-rarest' }, notes.map(function (n) {
+            return h('li', { class: 'rarenote' + (n.who === who ? ' is-me' : ''), 'data-day': String(n.day), 'data-who': n.who },
+              h('div', { class: 'grow' },
+                h('div', { class: 'rarenote__note', dir: 'auto', text: n.note }),
+                h('div', { class: 'rarenote__sub', text: nameOf(n.who) + ', day ' + n.day + (n.nearest ? ', near ' + String(n.nearest).toLowerCase() : '') })),
+              h('span', { class: 'rarenote__num', text: scoreText(n.rarity) }));
+          }))));
+      }
+      return panel;
+    }
+
+    function shade(v) {
+      if (typeof v !== 'number') return '';
+      return v >= 9 ? ' rt5' : (v >= 8 ? ' rt4' : (v >= 7 ? ' rt3' : (v >= 5.5 ? ' rt2' : ' rt1')));
+    }
+    function oneDecimal(v) {
+      return typeof v === 'number' && v === v ? pyFixed(v, 1) : '';
+    }
+
+    function ratings(s) {
+      var r = s.ratings;
+      var days = r && Array.isArray(r.days) ? r.days.filter(function (d) { return validDay(d); }) : [];
+      var rows = people(r && r.rows);
+      if (!days.length || !rows.length) return null;
+      var table = h('table', { class: 'ratings', test: 'season-ratings-table' },
+        h('thead', null, h('tr', null,
+          h('th', { class: 'ratings__corner', scope: 'col', text: 'Day' }),
+          days.map(function (d) { return h('th', { scope: 'col', 'data-day': String(d), text: String(d) }); }),
+          h('th', { class: 'ratings__avg', scope: 'col', text: 'Avg' }))),
+        h('tbody', null, rows.map(function (row) {
+          var by = row.byDay || {};
+          return h('tr', { class: row.who === who ? 'is-me' : '', 'data-who': row.who },
+            h('th', { scope: 'row', text: nameOf(row.who) }),
+            days.map(function (d) {
+              var v = by[String(d)];
+              return h('td', { class: 'ratings__cell' + shade(v), 'data-day': String(d) }, typeof v === 'number' ? ratingText(v) : h('span', { class: 'ratings__none', 'aria-label': 'no rating', text: '-' }));
+            }),
+            h('td', { class: 'ratings__avg' + shade(row.avg) }, oneDecimal(row.avg)));
+        })),
+        h('tfoot', null, h('tr', null,
+          h('th', { scope: 'row', text: 'Table' }),
+          days.map(function (d) {
+            var v = r.avgByDay ? r.avgByDay[String(d)] : null;
+            return h('td', { class: 'ratings__cell' + shade(v), 'data-day': String(d) }, oneDecimal(v));
+          }),
+          h('td', { class: 'ratings__avg' }, ''))));
+      var lines = [];
+      var fav = (r.favorites || []).filter(function (f) { return f && validDay(f.day) && days.indexOf(f.day) !== -1; });
+      if (fav.length) {
+        lines.push(h('p', { class: 'seasonline', test: 'season-favourites' },
+          art.icon('heart', { px: 20 }),
+          h('span', { text: 'Favourite cups: ' + joinWords(fav.map(function (f) { return 'day ' + f.day + ' (' + oneDecimal(f.avg) + ')'; })) + '.' })));
+      }
+      var div = r.mostDivisive;
+      if (div && validDay(div.day) && days.indexOf(div.day) !== -1 && div.high && div.low && personById(div.high.who) && personById(div.low.who)) {
+        lines.push(h('p', { class: 'seasonline', test: 'season-divisive' },
+          art.icon('eye', { px: 20 }),
+          h('span', { text: 'Most divisive: day ' + div.day + ', ' + nameOf(div.high.who) + ' gave ' + ratingText(div.high.rating) + ', ' + nameOf(div.low.who) + ' ' + ratingText(div.low.rating) + '.' })));
+      }
+      return ui.panel('Ratings', { class: 'seasonpanel', test: 'season-ratings' },
+        h('p', { class: 'hint', text: 'Every cup out of 10, newest day first. The darker the square, the higher the rating.' }),
+        h('div', { class: 'ratings__scroll', tabindex: '0', role: 'region', 'aria-label': 'Ratings by day' }, table),
+        lines.length ? h('div', { class: 'seasonlines' }, lines) : null);
+    }
+
+    function twins(s) {
+      var list = (s.twins || []).filter(function (t) { return t && personById(t.a) && personById(t.b); });
+      var good = list.filter(function (t) { return t.avg > 0; }).slice(0, 3);
+      if (!list.length) return null;
+      return ui.panel('Taste twins', { class: 'seasonpanel', test: 'season-twins' },
+        h('p', { class: 'hint', text: 'Pairs whose flavours matched each other best, on average over the days both tasted.' }),
+        good.length ? h('ol', { class: 'board' }, good.map(function (tw) {
+          var me = tw.a === who || tw.b === who;
+          return h('li', { class: 'twinrow' + (me ? ' is-me' : ''), test: 'season-twin', 'data-who': tw.a + ' ' + tw.b },
+            h('span', { class: 'twinrow__faces' }, art.face(tw.a, 44), art.face(tw.b, 44)),
+            h('div', { class: 'boardrow__who' },
+              h('div', { class: 'boardrow__name', text: nameOf(tw.a) + ' & ' + nameOf(tw.b) }),
+              h('div', { class: 'boardrow__sub', text: tw.days + (tw.days === 1 ? ' day' : ' days') + ' both tasted' })),
+            h('div', { class: 'boardrow__stat' }, h('span', { class: 'boardrow__num', text: scoreText(tw.avg) }), h('span', { class: 'boardrow__k', text: 'in sync' })));
+        })) : h('p', { class: 'muted', text: 'No twins yet: nobody\'s flavours have overlapped.' }));
+    }
+
+    function emptyPanel() {
+      return ui.panel(null, { class: 'seasonempty', test: 'season-empty' },
+        h('div', { class: 'seasonempty__art' }, art.icon('mug-steam', { px: 64, animate: !reducedMotion() })),
+        h('p', { class: 'strong', text: 'Nothing to count yet.' }),
+        h('p', { class: 'muted', text: 'Seal a day and it shows up here: who came closest to the roaster, the map game, everyone\'s ratings.' }));
+    }
+
+    function draw(s) {
+      art.stopIn(body);
+      clear(body);
+      var days = (s.days || []).filter(function (d) { return validDay(d); });
+      var ratingDays = s.ratings && Array.isArray(s.ratings.days) ? s.ratings.days.filter(function (d) { return validDay(d); }) : [];
+      var counted = days.length ? days : ratingDays;
+      setText(sub, counted.length ? 'Counting ' + (counted.length === 1 ? 'day ' : 'days ') + dayRanges(counted) + '.' : 'No days counted yet.');
+      body.setAttribute('data-status', s.status || '');
+      body.appendChild(h('p', { class: 'seasonnote', test: 'season-note' },
+        art.icon('lock', { scale: 2 }),
+        h('span', { text: 'Only days you have sealed are counted here, so nothing gives a day away.' })));
+      var on = s.status === 'ready';
+      var parts = on ? [standings(s), mapPoints(s), rareNotes(s), ratings(s), twins(s)] : [mapPoints(s), ratings(s)];
+      parts = parts.filter(Boolean);
+      if (!counted.length || !parts.length) {
+        body.appendChild(emptyPanel());
+        return;
+      }
+      add(body, parts);
+    }
+
+    function load() {
+      return api.call('getSeason', [who], { quiet: true }).then(function (s) {
+        if (who !== state.who) return;
+        data.board = s;
+        if (ctx.alive()) draw(s || {});
+      }, function (err) {
+        if (!ctx.alive() || err.code === 'unknown_person') return;
+        if (data.board) { ui.toast(api.message(err.code, err.detail), { kind: 'error' }); return; }
+        art.stopIn(body);
+        clear(body);
+        body.appendChild(ui.offline(function () {
+          clear(body);
+          body.appendChild(ui.loading('Adding up the season...'));
+          load();
+        }, err));
+      });
+    }
+
+    if (data.board) draw(data.board);
+    else body.appendChild(ui.loading('Adding up the season...'));
+    load();
   };
 
   /* ================================================================== 9 boot + hooks */
@@ -10647,8 +12871,9 @@ var App = (function () {
     // rebuilt from scratch): go back to the day that was open a moment ago.
     if (!params.screen && !params.day && who && insideAppsScript()) {
       var was = store.get(scoped('route'));
-      if (was && was.who === who && was.screen === 'day' && validDay(was.day) && Date.now() - Number(was.at) < 10 * 60 * 1000) {
-        first = { screen: 'day', day: was.day };
+      if (was && was.who === who && Date.now() - Number(was.at) < 10 * 60 * 1000) {
+        if (was.screen === 'day' && validDay(was.day)) first = { screen: 'day', day: was.day };
+        else if (was.screen === 'season') first = { screen: 'season' };
       }
     }
     go(first);
@@ -10682,7 +12907,7 @@ var App = (function () {
   };
 
   // Test hooks: screenshots and tests reach any state through these.
-  //   URL:  ?demo=1  ?who=ben  ?screen=who|calendar|day  ?day=3  ?demoDay=9  ?still=1  ?fast=1  ?poll=2
+  //   URL:  ?demo=1  ?who=ben  ?screen=who|calendar|day|season  ?day=3  ?demoDay=9  ?still=1  ?fast=1  ?poll=2
   //   JS:   __advent.go({ screen: 'day', day: 3 }), __advent.setWho('kelly'), __advent.state,
   //         await __advent.idle()  (no backend call in flight and the screen has settled),
   //         __advent.mapRun()  (the map animation in flight, or null: it has skip() and _seek(ms)),
