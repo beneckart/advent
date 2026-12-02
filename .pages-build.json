@@ -1,0 +1,19 @@
+{
+  "generator": "coffee-advent tools/build-pages.mjs",
+  "note": "The files the build wrote. The next build overwrites them and removes only what is listed here.",
+  "files": [
+    ".nojekyll",
+    "404.html",
+    "ash/index.html",
+    "ben/index.html",
+    "caitlin/index.html",
+    "icon-180.png",
+    "icon-192.png",
+    "icon-512.png",
+    "index.html",
+    "kelly/index.html",
+    "manifest.webmanifest",
+    "shervin/index.html",
+    "steven/index.html"
+  ]
+}

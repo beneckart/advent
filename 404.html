@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2b1b17">
+<meta name="color-scheme" content="dark">
+<title>Coffee Advent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%232b1b17'/%3E%3Crect x='3' y='6' width='8' height='7' fill='%23fff8ea'/%3E%3Crect x='11' y='7' width='2' height='1' fill='%23fff8ea'/%3E%3Crect x='13' y='8' width='1' height='2' fill='%23fff8ea'/%3E%3Crect x='11' y='10' width='2' height='1' fill='%23fff8ea'/%3E%3Crect x='3' y='8' width='8' height='2' fill='%23b23a48'/%3E%3Crect x='5' y='2' width='1' height='3' fill='%23cfe3e8'/%3E%3Crect x='8' y='3' width='1' height='2' fill='%23cfe3e8'/%3E%3C/svg%3E">
+<style>
+html, body { margin: 0; min-height: 100%; background: #2b1b17; color: #f4e4c9; }
+body { font: 20px/1.4 'Trebuchet MS', Verdana, sans-serif; text-align: center; }
+main { box-sizing: border-box; min-height: 100vh; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+p { margin: 8px 0; }
+a { color: #e9b44c; }
+</style>
+</head>
+<body>
+<main>
+<p><b>Coffee Advent</b></p>
+<p id="say">That page is not here. Taking you back to the calendar...</p>
+<p><a id="home" href="./">Back to the calendar</a></p>
+<script>
+(function () {
+  var PEOPLE = ["ben","steven","shervin","caitlin","ash","kelly"];
+  var NAME = "Coffee Advent";
+  var say = document.getElementById('say');
+  var home = document.getElementById('home');
+  var here = '/';
+  try { here = String(window.location.pathname || '/'); } catch (e) { here = '/'; }
+  var parts = here.split('/');                               // '/advent/a/b' -> ['', 'advent', 'a', 'b']
+  var roots = [];                                            // every folder above this address, the nearest first
+  for (var i = parts.length - 1; i >= 1 && roots.length < 8; i--) roots.push(parts.slice(0, i).join('/') + '/');
+
+  function arrive(root) {
+    var rest = here.slice(root.length).split('/');
+    var first = String(rest[0] || '').toLowerCase().replace(/\.html?$/, '');
+    var tail = rest.length < 2 || (rest.length === 2 && /^(index\.html?)?$/i.test(rest[1]));
+    var who = tail && PEOPLE.indexOf(first) !== -1 ? first : '';
+    var to = root + (who ? '?who=' + who : '');
+    home.setAttribute('href', to);
+    try { window.location.replace(to); } catch (e) { /* the link is there */ }
+  }
+  function lost() {
+    say.textContent = 'That page is not here.';
+  }
+  function ask(n) {
+    if (n >= roots.length) { lost(); return; }
+    var next = function () { ask(n + 1); };
+    try {
+      window.fetch(roots[n] + 'manifest.webmanifest', { cache: 'no-store' }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (found) {
+        if (found && found.name === NAME) arrive(roots[n]);
+        else next();
+      }, next);
+    } catch (e) {
+      next();
+    }
+  }
+  if (typeof window.fetch === 'function') ask(0);
+  else lost();
+})();
+</script>
+</main>
+</body>
+</html>
