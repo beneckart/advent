@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Advent">
-<!--BOOT--><script>window.__BUILD="20261202-1955-05c6c21";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
+<!--BOOT--><script>window.__BUILD="20261203-1813-6453565";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
 <style>
 /* ---- css/ui.css ---- */
 /*
@@ -936,7 +936,7 @@ button { border-radius: 0; }
 .whocard__you { position: absolute; top: -6px; right: -6px; }
 .who__foot { display: flex; align-items: flex-end; justify-content: center; gap: 12px; color: var(--latte); font-size: var(--text-small); padding: 4px 4px 0; }
 .who__foot p { min-width: 0; padding-bottom: 2px; }
-.who__cat { flex: 0 0 auto; line-height: 0; pointer-events: none; }
+.who__cat { flex: 0 0 auto; }
 .who__build { font-size: var(--text-small); line-height: 1.1; color: #8c7461; text-align: center; overflow-wrap: anywhere; }      /* small print for whoever deploys */
 .who__build.is-off { color: var(--gold); }
 
@@ -1204,7 +1204,8 @@ button { border-radius: 0; }
 .summary dt { color: var(--mocha); }
 .summary dd { margin: 0; min-width: 0; }
 
-.lockedpanel__cat { position: absolute; right: 12px; top: -36px; line-height: 0; pointer-events: none; }   /* a cat keeping watch on top of the panel */
+.lockedpanel__cat { position: absolute; right: 12px; top: -40px; }   /* a cat keeping watch on top of the panel (his paws 4 px into it, as ever; his button is 4 px taller) */
+.dayhead .iconbtn { position: relative; z-index: 7; }   /* where the watching cat comes close to the day arrows, the arrow takes the tap */
 
 /* ---- the reveal: envelope and wax seal, the map, the coffee ---- */
 
@@ -1437,8 +1438,8 @@ button { border-radius: 0; }
 .daynav .btn--gold { --btn-bg: var(--gold); --btn-fg: var(--ink); --btn-lip: var(--gold-deep); }
 /* Doc the cat at the free end of that row, his paws on the line the buttons' edges stand on. He
    lies on top of the row (no button moves for him) and 40-app.js shows him only where he stands
-   clear of every button. Decoration: he takes no taps. */
-.daynav__cat { position: absolute; bottom: 0; line-height: 0; pointer-events: none; }
+   clear of every button. He can be petted (see "the cats" below). */
+.daynav__cat { position: absolute; bottom: 0; }
 .daynav__cat--left { left: 0; }
 .daynav__cat--right { right: 0; }
 
@@ -1692,6 +1693,107 @@ html.is-still *, html.is-still *::before, html.is-still *::after {
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+/* ------------------------------------------------------------------ the cats: tap, pet, purr (40-app.js, THE CATS) */
+
+/* A sitting cat is a button the size of his picture (4 px taller, to make a thumb's 44). Only the
+   button takes the tap: the picture inside does not, so a hop never reaches over a neighbour. */
+.catbtn {
+  display: inline-block;
+  margin: 0;
+  padding: 4px 0 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+.catbtn > canvas { display: block; pointer-events: none; }
+.catbtn, .catpet {
+  touch-action: manipulation;              /* no zoom on a double tap; a scroll that starts on him still scrolls */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;             /* no long-press menu or picture callout while petting */
+  -webkit-tap-highlight-color: transparent;
+}
+.catpet { cursor: pointer; padding-top: 4px; }       /* the strolling cat: his own canvas is the button */
+.catpet:focus-visible { outline-offset: calc(var(--px) * -1); }   /* the floor clips anything outside him */
+
+/* bubbles, hearts, Zz and gifts: a layer of no size that takes no taps */
+.catfx { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 6; pointer-events: none; }
+.catfx__bit, .catfx__zz, .catfx__gift { position: absolute; line-height: 0; }
+.catfx__bit { animation: catfx-rise 1.25s steps(8, end) forwards; }
+.catfx__zz { animation: catfx-doze 2.4s steps(4, end) infinite; }
+.catfx__bit.is-still, .catfx__zz.is-still { animation: none; }
+@keyframes catfx-rise {
+  0% { transform: translate(0, 0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), -28px); opacity: 0; }
+}
+@keyframes catfx-doze {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(2px, -4px); }
+}
+
+.catbubble {
+  --edge: var(--ink);
+  position: absolute;
+  display: flex;
+  align-items: center;
+  max-width: calc(100vw - 16px);
+  padding: 0 0 0 10px;
+  background: var(--foam);
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: 1;
+  white-space: nowrap;
+  z-index: 1;                              /* above the hearts and notes that drift past */
+  pointer-events: none;
+  box-shadow: var(--bars), calc(var(--px) * 2) var(--px) 0 0 var(--shade);
+  animation: catbubble-pop 0.18s steps(3, end) both;
+}
+.catbubble.is-still { animation: none; }
+.catbubble__text { padding: 2px 2px 4px 0; }
+.catbubble--slim { padding: 2px 10px 6px; }          /* the words alone, where the speaker has no room */
+.catbubble--slim .catbubble__text { padding: 0; }
+.catbubble__sound {
+  pointer-events: auto;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mocha);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.catbubble__sound.is-off { color: var(--berry); }
+.catbubble__sound:focus-visible { outline-offset: calc(var(--px) * -2); }
+/* the tail, pointing down at the cat: a gap in the bottom bar and two steps of pixels */
+.catbubble--up::before,
+.catbubble--up::after { content: ''; position: absolute; left: calc(var(--tail, 24px) - 4px); width: 8px; height: 4px; background: var(--foam); }
+.catbubble--up::before { top: 100%; }
+.catbubble--up::after { top: calc(100% + 4px); box-shadow: -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink), 0 4px 0 0 var(--ink); }
+/* beside him: the tail points sideways */
+.catbubble--left::before, .catbubble--left::after,
+.catbubble--right::before, .catbubble--right::after { content: ''; position: absolute; top: calc(var(--tail-y, 50%) - 4px); width: 4px; height: 8px; background: var(--foam); }
+.catbubble--right::before { right: 100%; }
+.catbubble--right::after { right: calc(100% + 4px); box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), -4px 0 0 0 var(--ink); }
+.catbubble--left::before { left: 100%; }
+.catbubble--left::after { left: calc(100% + 4px); box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), 4px 0 0 0 var(--ink); }
+@keyframes catbubble-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* both cats petted in one visit: a small heart by the title */
+.titleheart { display: inline-block; line-height: 0; margin-left: 2px; }
+.who__window .titleheart { position: absolute; z-index: 1; right: 16px; top: 14px; margin: 0; }
 </style>
 </head>
 <body>
@@ -1793,11 +1895,14 @@ if (typeof window !== 'undefined') {
        sprite pixels: multiply by the scale and lay the day number over it as DOM text.
    Sprites.cat(which, { scale = 3, animate = true, pose = 'sit', flip = false }) -> canvas     'doc' or 'biz', 26x20
        pose 'sit' (tail flick, blink) or 'walk' (faces right; flip: true faces left)
+       canvas.react(name, { loop, still, done }) -> Promise, .reactions(), .reacting(), .calm(): tap reactions, see CATS
+   Sprites.reactions('doc' | 'biz', pose) -> reaction names     Sprites.catExtras -> hearts, note, sparkle, zz, fish, yarn
    Sprites.size(name, pose) -> { w, h } in sprite pixels        Sprites.frames(name, pose) -> number of steps
    Sprites.strip('lights' | 'counter', widthPx, { scale = 3, lights = true }) -> canvas
        a twinkling string of lights (7 px tall), or a wooden bar counter with lights along its front (12 px tall)
    Sprites.snow(el, { scale = 3, count })   -> { el, stop() }   a light drift of snow inside el (for dark areas)
-   Sprites.stroll(el, which, { scale = 3 }) -> { el, stop() }   a cat that potters along the bottom edge of el
+   Sprites.stroll(el, which, { scale = 3, tappable }) -> { el, stop(), react(), reactions(), reacting(), calm() }
+       a cat that potters along the bottom edge of el
    Sprites.draw(ctx, name, x, y, { scale, pose, frame })        paint one frame into another canvas
    Sprites.dataURL(name, { scale, pose, frame })                one frame as a PNG data URL
    Sprites.PALETTE (name -> hex), Sprites.people, Sprites.cats, Sprites.icons, Sprites.strips, Sprites.stopAll()
@@ -3115,7 +3220,34 @@ if (typeof window !== 'undefined') {
 
   /* ================================================================== CATS */
   // Two cats, two drawings. Both are 26x20 in every pose and stand on the same baseline (paws on row 18).
+  //
+  // Reactions (small easter eggs for a tapped cat). Every canvas from Sprites.cat, and the strolling cat (both the
+  // handle Sprites.stroll returns and its canvas, handle.el), has:
+  //   c.react(name, { loop, still, done })  -> Promise<boolean>  play one reaction; true when it ran to its end, false
+  //        when it was cut short (stop(), calm(true), the canvas left the page, Sprites.stopAll()) or the name is
+  //        unknown. One at a time: while one plays, react() starts nothing and returns the playing one's promise.
+  //        loop: true repeats a looping reaction (purr) until calm(). done(ok): the same news as a callback.
+  //        still: true (or prefers-reduced-motion) shows one representative frame, settles the promise at once and
+  //        puts the sitting cat back about as long later (a looping purr stays until calm()). Nothing moves.
+  //   c.reactions() -> names this cat knows      c.reacting() -> name now playing, or ''
+  //   c.calm(now)   -> a looping purr finishes its round and settles; calm(true) snaps back to the sitting pose now
+  //   Sitting Doc: hop, spin, purr (loops), meow, loaf, snub (a slow blink, then he turns his back on you)
+  //   Sitting Biz: hop, spin, purr (loops), meow (two mews), stretch (a tall yawn), chase (his own tail, then dizzy)
+  //   Walking (Sprites.cat pose 'walk', and the strolling cat while it walks): greet (stops, looks at you, mews,
+  //   tail up, walks on). The strolling cat plays 'greet' whatever it is asked while walking, and while sitting plays
+  //   the sitting reaction named ('meow' for 'greet', no name or an unknown one). It stays where it is meanwhile.
+  //   Sprites.reactions('doc' | 'biz', pose) lists them without a canvas. Every reaction starts and ends on the
+  //   sitting (or walking) pose, so the idle loop carries on without a jump; the idle loop pauses while one plays.
+  // Room: the canvas never changes size. A hop rises by moving the canvas itself with the CSS `translate` property
+  // (it composes with any transform the page sets; old browsers get a transform), so layout never moves. Leave
+  // 7 sprite px clear above the cat (14 CSS px at scale 2, 21 at scale 3) and 1 sprite px either side, and do not
+  // clip it with overflow: hidden there. The strolling cat ignores taps unless made with { tappable: true }
+  // (pointer-events, which .sprite-stroll in the page's CSS also sets to none).
+  // Extras to float round a reacting cat, Sprites.icon(name) (they are not in Sprites.icons): cat-heart (7x6),
+  // cat-heart-small (5x4), cat-note (5x6), cat-sparkle (5x5, two frames), cat-zz (7x8), cat-fish (9x5), cat-yarn (7x7);
+  // the list is Sprites.catExtras. Speech bubbles are the page's own (there is a 'speech' icon).
   var CATS = ['doc', 'biz'];
+  var REACT = {};            // cat id -> reaction name -> { sp, steps: [[frame, ticks, lift, nudge]], loop, rep }
   (function () {
     // Biz is drawn in "role" letters and recoloured: X outline, A coat, T body stripes, H head markings,
     // P head patches, W pale fur, Q fluff, Y tail fur, Z tail bands, U tail tip, E eyes, N nose and ears.
@@ -3251,6 +3383,294 @@ if (typeof window !== 'undefined') {
       seq: [[0, 10], [1, 2], [0, 6], [1, 2]], blink: [[3, 7, bizShut], [12, 7, bizShut]]
     });
     def('cat-biz:walk', { frames: [0, 1, 2, 3].map(function (i) { return swap(walk(WALK, i, bizLeg), BIZ); }), ticks: 1 });
+
+    /* ---- reactions: short frame sequences for a tapped cat (played by the engine, see "cat reactions" below).
+       Every pose is 26x20, stands on the same baseline and keeps the body where the sitting cat has it (x0..17), so
+       a reaction starts and ends on the sitting pose without a jump. Rising (a hop) is not drawn: a step carries a
+       lift in sprite pixels and the engine moves the whole canvas with a CSS translate while it plays. */
+    // within columns x0..x1, the rows down to `row` rise n rows; row `row` stretches to fill (a longer neck or legs)
+    function lift(g, row, x0, x1, n) {
+      var out = g.slice();
+      for (var y = 0; y <= row; y++) {
+        var src = y + n <= row ? g[y + n] : g[row];
+        out[y] = out[y].slice(0, x0) + src.slice(x0, x1 + 1) + out[y].slice(x1 + 1);
+      }
+      return out;
+    }
+    // within columns x0..x1, rows row..row+n-1 vanish and everything above drops n rows (a squash)
+    function sink(g, row, x0, x1, n) {
+      var out = g.slice();
+      for (var y = row + n - 1; y >= 0; y--) {
+        var src = y - n >= 0 ? g[y - n] : rep('.', g[0].length);
+        out[y] = out[y].slice(0, x0) + src.slice(x0, x1 + 1) + out[y].slice(x1 + 1);
+      }
+      return out;
+    }
+    // a left-right mirror about the sitting body's middle (x' = 17 - x), so a turned cat keeps its place
+    function mirror(g) {
+      return g.map(function (r) {
+        var s = '';
+        for (var x = 0; x < r.length; x++) s += r.charAt(17 - x) || '.';
+        return s;
+      });
+    }
+    function pad(g) { return g.map(function (r) { return (r + rep('.', 26)).slice(0, 26); }); }
+
+    // Doc in profile, facing right: the plume wrapped round his front paws, the white bib, one mitten showing
+    var DOC_SIDE = pad([
+      '..................',
+      '......r.....r.....',
+      '.....rlr...rlr....',
+      '.....rllrrrrllr...',
+      '....rmmlmeheemmr..',
+      '...rmmmmmmhehhhhr.',
+      '...rcmmmmmhhhhhhr.',
+      '..rccmmmmhhhGkGhhr',
+      '..rlchmmmhhhGGGhho',
+      '..rlcchhhhhhhhFFFr',
+      '..rllcchhhhhhFFFr.',
+      '.rrllcchhhhFFFFr..',
+      'rmmrllccFFFFFr.rr.',
+      'rmeemrlcFFFFFrrhhr',
+      'rmmmmmrFFFFFrmhhcr',
+      'reeemmmrFFFFrmmhhr',
+      'rmmmmmmrFrFFrmmmhr',
+      'rhhhmmmrFrFFrmeemr',
+      'rmmmmmmmeemmeemmhr',
+      '.rrrrrrrrrrrrrrrr.'
+    ]);
+    // Doc from behind: tabby stripes down the back of his head, the ruff, no bib or mittens to be seen
+    var DOC_BACK = [
+      '..........................',
+      '..r...........r...........',
+      '.rmr.........rmr..........',
+      '.rmmr.......rmmr..........',
+      '.rmmmrrrrrrrmmmr..........',
+      '.rmmmhehehehmmmr..........',
+      '.rmmhhehehehhmmr..........',
+      'rmhhhhhehehhhhhmr.........',
+      'rchhhhhhhhhhhhhcr.........',
+      '.rchhhhhhhhhhhcr..........',
+      'rlcchhhhhhhhhcclr.........',
+      'rlcccchhhhhcccclr.........',
+      'rclrmcccccccmrlcr.........',
+      '.rrmmmmeeemmmmrr..........',
+      '.reemmmmmmmmmeer..........',
+      'rmmmmeemmmeemmmmr.........',
+      'reeemmmmmmmmmeeer.........',
+      'rmmmmmeemeemmmmmmr........',
+      'remmmmmmmmmmmmmemr........',
+      '.rrrrrrrrrrrrrrrr.........'
+    ];
+    // Biz in profile and from behind, in his role letters: white with the grey cap, and the grey tail
+    var BIZ_SIDE = pad([
+      '..................',
+      '......X.....X.....',
+      '.....XPX...XPX....',
+      '.....XPNXXXXPNX...',
+      '....XPPPPPPPPPPX..',
+      '...XPPPPPPPPAAAAX.',
+      '...XQPPPPPAAAAAAX.',
+      '..XQQPPPAAAAEkAAAX',
+      '..XWQAPPAAAAEEAAAN',
+      '..XWQQAAAAAAAAWWWX',
+      '..XWWQQAAAAAAWWWX.',
+      '.XXWWQQAAAAWWWWX..',
+      'XAAXWWQQWWWWWX.XX.',
+      'XATTATWQWWWWWXXUUX',
+      'XAAAAATWWWWWXYUUYX',
+      'XTTTAAATWWWWXYYUUX',
+      'XAAAAAATWTWWXYYYUX',
+      'XAAAAAATWTWWXYZZYX',
+      'XAAAAAAAZZYYZZYYYX',
+      '.XXXXXXXXXXXXXXXX.'
+    ]);
+    var BIZ_BACK = [
+      '..........................',
+      '...X.........X............',
+      '..XPX.......XPX...........',
+      '..XPPX.....XPPX...........',
+      '.XPPPPXXXXXPPPPX..........',
+      '.XPPPPPPAPPPPPPX..........',
+      '.XAPPPPPAPPPPPAX..........',
+      'XQAAPPPAAAPPPAAQX.........',
+      'XAAAAAAAAAAAAAAAX.........',
+      'XQAAAAAAAAAAAAAQX.........',
+      '.XAAAAAAAAAAAAAX..........',
+      '..XXAAAAAAAAAXX...........',
+      '..XAQAAAAAAAQAX...........',
+      '.XTTAAAAAAAAATTX..........',
+      '.XAAAAAAAAAAAAAX..........',
+      'XTTTAAAAAAAAATTTX.........',
+      'XAAAAAAAAAAAAAAAX.........',
+      'XTTAAAAAAAAAAAATTX........',
+      'XAAAAAAAAAAAAAAAAX........',
+      '.XXXXXXXXXXXXXXXX.........'
+    ];
+
+    // A reaction is a list of steps [pose, ticks, lift, nudge]: lift in sprite pixels upwards, nudge sideways.
+    // loop: [first, last] step indices repeated while a looping play is held; rep: the pose shown when motion is unwanted.
+    function reactions(id, P, list) {
+      var names = Object.keys(P), frames = names.map(function (n) { return P[n]; }), out = {};
+      var sp = def('cat-' + id + '~react', { frames: frames, seq: [[0, 1]] });
+      Object.keys(list).forEach(function (rn) {
+        var r = list[rn];
+        out[rn] = {
+          sp: sp, loop: r.loop || null, rep: names.indexOf(r.rep || r.steps[0][0]),
+          steps: r.steps.map(function (s) {
+            if (names.indexOf(s[0]) < 0) errors.push('cat-' + id + ' reaction ' + rn + ': no pose ' + s[0]);
+            return [names.indexOf(s[0]), s[1], s[2] || 0, s[3] || 0];
+          })
+        };
+      });
+      REACT[id] = out;
+    }
+
+    /* Doc: the dignified one. Unhurried steps, a modest hop, a slow blink before he turns his back on you. */
+    (function () {
+      var sit = S['cat-doc'].frames, f0 = sit[0], f1 = sit[1];
+      function eyes(g, p) { return put(put(g, 3, 7, p), 11, 7, p); }
+      var happy = ['ckc', 'kck'], half = ['eee', 'GkG'];
+      function knead(g, x) { return put(put(g, x, 16, ['rFFFr', 'rFFFr']), x + 1, 18, ['eee']); }
+      var content = eyes(f0, happy);
+      function mouth(g, open) { return open ? put(g, 7, 10, ['eBe', 'FeF']) : put(g, 8, 10, ['e']); }
+      var up = function (g) { return lift(g, 12, 0, 16, 1); };
+      function loafy(e) { return put(sink(eyes(f0, e), 13, 0, 25, 2), 3, 17, ['mcFFFFFFFcm', 'mmcFFFFFcmm']); }
+      var side = DOC_SIDE;
+      var P = {
+        sit: f0, flick: f1, content: content, content1: eyes(f1, happy),
+        kneadL: knead(content, 3), kneadR: knead(eyes(f1, happy), 9),
+        half: eyes(f0, half), shut: eyes(f0, docShut),
+        squash: sink(f0, 13, 0, 25, 1), stretch: lift(f0, 16, 0, 25, 1),
+        meow0: up(mouth(f0, false)), meow1: up(mouth(f0, true)),
+        side: side, sideL: mirror(side),
+        back: put(DOC_BACK, 16, 6, DOC_TAIL[0]), back1: put(DOC_BACK, 16, 6, DOC_TAIL[1]),
+        loaf: loafy(half), loafShut: loafy(docShut), settle: sink(eyes(f0, half), 13, 0, 25, 1)
+      };
+      reactions('doc', P, {
+        hop: { rep: 'squash', steps: [['squash', 2], ['stretch', 1, 2], ['stretch', 1, 4], ['sit', 2, 5], ['stretch', 1, 3], ['stretch', 1, 1], ['squash', 2], ['sit', 1]] },
+        spin: { rep: 'side', steps: [['sit', 1], ['side', 2], ['back', 2], ['sideL', 2], ['sit', 1]] },
+        purr: { rep: 'content', loop: [1, 4], steps: [['content', 3], ['kneadL', 3], ['content', 3], ['kneadR', 3], ['content1', 3], ['content', 2]] },
+        meow: { rep: 'meow1', steps: [['meow0', 2], ['meow1', 5], ['meow0', 1], ['sit', 1]] },
+        loaf: { rep: 'loaf', steps: [['settle', 2], ['loaf', 6], ['loafShut', 12], ['loaf', 3], ['settle', 2], ['sit', 1]] },
+        snub: { rep: 'back', steps: [['half', 2], ['shut', 4], ['half', 2], ['sit', 3], ['side', 2], ['back', 6], ['back1', 2], ['back', 6], ['side', 2], ['sit', 1]] }
+      });
+    })();
+
+    /* Biz: the zoomy one. Quick steps, a high hop, a double mew, and he chases his own grey tail until dizzy. */
+    (function () {
+      var sit = S['cat-biz'].frames, f0 = sit[0], f1 = sit[1], none = ['FF', 'FF'];
+      function eyes(g, l, r) { return put(put(g, 3, 7, l), 12, 7, r || l); }
+      function happyEyes(g) { return dots(eyes(g, none), '3,7,r 4,7,r 2,8,r 5,8,r 12,7,r 13,7,r 11,8,r 14,8,r'); }
+      function knead(g, x) { return put(put(g, x, 16, ['rFFFr', 'rFFFr']), x + 1, 18, ['CCC']); }
+      function mouth(g, open) { return open ? put(g, 7, 10, ['rBr', 'FrF']) : put(g, 8, 10, ['r']); }
+      function yawn(g) { return put(g, 6, 10, ['FrrrF', 'rBBBr', 'FrBrF', 'FFrFF']); }
+      var up = function (g) { return lift(g, 12, 0, 16, 1); };
+      var content = happyEyes(f0), side = swap(BIZ_SIDE, BIZ);
+      var tall = lift(f0, 16, 0, 25, 1);
+      var P = {
+        sit: f0, flick: f1, content: content, content1: happyEyes(f1),
+        kneadL: knead(content, 4), kneadR: knead(happyEyes(f1), 10),
+        squash: sink(f0, 13, 0, 25, 1), stretch: tall, tuck: sink(tall, 18, 0, 17, 1),
+        meow0: up(mouth(f0, false)), meow1: up(mouth(happyEyes(f0), true)),
+        side: side, sideL: mirror(side),
+        back: swap(put(BIZ_BACK, 16, 6, TAIL[0]), BIZ),
+        yawn: lift(yawn(happyEyes(tall)), 12, 0, 16, 1), reach: lift(happyEyes(tall), 12, 0, 16, 1),
+        dizzy: eyes(f1, ['kG', 'GG'], ['GG', 'Gk'])
+      };
+      reactions('biz', P, {
+        hop: { rep: 'stretch', steps: [['squash', 1], ['stretch', 1, 3], ['tuck', 1, 6], ['tuck', 1, 7], ['tuck', 1, 6], ['stretch', 1, 3], ['squash', 2], ['sit', 1]] },
+        spin: { rep: 'side', steps: [['squash', 1], ['side', 1, 2], ['back', 1, 3], ['sideL', 1, 2], ['sit', 1, 1], ['squash', 1], ['sit', 1]] },
+        purr: { rep: 'content', loop: [1, 4], steps: [['content', 2], ['kneadL', 2], ['content', 2], ['kneadR', 2], ['content1', 2], ['content', 2]] },
+        meow: { rep: 'meow1', steps: [['meow0', 1], ['meow1', 3], ['meow0', 1], ['meow1', 3], ['meow0', 1], ['sit', 1]] },
+        stretch: { rep: 'yawn', steps: [['stretch', 2, 1], ['reach', 3, 1], ['yawn', 6, 1], ['reach', 2, 1], ['stretch', 2], ['sit', 1]] },
+        chase: { rep: 'dizzy', steps: [['side', 1], ['back', 1, 1], ['sideL', 1], ['sit', 1, 1], ['side', 1], ['back', 1, 1], ['sideL', 1], ['sit', 1, 1],
+          ['side', 1], ['back', 1, 1], ['sideL', 1], ['dizzy', 3, 0, -1], ['dizzy', 3, 0, 1], ['dizzy', 2], ['sit', 1]] }
+      });
+    })();
+
+    /* The walking cat's one reaction, 'greet': he stops, turns his face to you, says something, and walks on.
+       Drawn facing right like the walk loop (the engine mirrors it with the walk). */
+    (function () {
+      // walk step 3 has every paw on the ground; its body sits one row lower than the head drawing (rows +1)
+      var d = S['cat-doc:walk'].frames[3], b = S['cat-biz:walk'].frames[3];
+      var dLook = dots(d, '21,7,k 22,7,G');
+      var dTail = lift(dLook, 9, 0, 7, 1);
+      var bLook = dots(b, '21,8,k 22,8,G');
+      var bTail = lift(bLook, 9, 0, 6, 1);
+      reactions('doc~walk', { stand: d, look: dLook, tail: dTail, mew: put(dTail, 18, 10, ['eBe', 'FeF']) }, {
+        greet: { rep: 'mew', steps: [['stand', 2], ['look', 3], ['tail', 2], ['mew', 5], ['tail', 3], ['look', 2], ['stand', 1]] }
+      });
+      reactions('biz~walk', { stand: b, look: bLook, tail: bTail, mew: put(bTail, 18, 10, ['rBr', 'FrF']) }, {
+        greet: { rep: 'mew', steps: [['stand', 1], ['look', 2], ['mew', 2], ['tail', 1, 2], ['mew', 1, 3], ['tail', 1, 2], ['mew', 2], ['look', 2], ['stand', 1]] }
+      });
+    })();
+  })();
+
+  /* ---- small extras for the app to float around a reacting cat (Sprites.icon(name), not in Sprites.icons) */
+  var CAT_EXTRAS = ['cat-heart', 'cat-heart-small', 'cat-note', 'cat-sparkle', 'cat-zz', 'cat-fish', 'cat-yarn'];
+  (function () {
+    def('cat-heart', { frames: [[
+      '.bb.bb.',
+      'bobbbbb',
+      'bbbbbbb',
+      '.bbbbB.',
+      '..bbB..',
+      '...B...'
+    ]] });
+    def('cat-heart-small', { frames: [[
+      'bb.bb',
+      'bbbbb',
+      '.bbB.',
+      '..B..'
+    ]] });
+    def('cat-note', { frames: [[
+      '..GGG',
+      '..G.G',
+      '..G..',
+      '..G..',
+      'GGG..',
+      'GGc..'
+    ]] });
+    def('cat-sparkle', { frames: [[
+      '..F..',
+      '..G..',
+      'FGFGF',
+      '..G..',
+      '..F..'
+    ], [
+      '.....',
+      '..G..',
+      '.GFG.',
+      '..G..',
+      '.....'
+    ]], ticks: 2 });
+    def('cat-zz', { frames: [[
+      '....sss',
+      '.....s.',
+      '....sss',
+      'ssss...',
+      '...s...',
+      '..s....',
+      '.s.....',
+      'ssss...'
+    ]] });
+    def('cat-fish', { frames: [[
+      '..SSSS...',
+      '.SsssSS.S',
+      'SkSSSSSSS',
+      '.SSSSSS.S',
+      '..SSSS...'
+    ]] });
+    def('cat-yarn', { frames: [[
+      '..bbb..',
+      '.bobBb.',
+      'bbBbbBb',
+      'bBbbBbb',
+      'bbbBbbB',
+      '.bBbbb.',
+      '..bbb.B'
+    ]] });
   })();
   /* ================================================================== ENGINE */
   var TICK = 125;            // one shared timer, 8 ticks a second
@@ -3275,6 +3695,7 @@ if (typeof window !== 'undefined') {
       }
       a.on = false;
       live.splice(i, 1);
+      if (a.gone) a.gone();          // a cat reaction that was cut short settles its promise
     }
     if (!live.length && timer) { clearInterval(timer); timer = null; }
   }
@@ -3317,6 +3738,7 @@ if (typeof window !== 'undefined') {
     ctx.drawImage(bmp(sp, fi, a.blink > 0 && !(sp.noBlink && sp.noBlink[fi])), 0, 0);
   }
   function stepSprite(a) {
+    if (a.hold) return;              // a cat reaction is painting this canvas
     var sp = a.sp, dirty = false;
     if (sp.seq.length > 1 && --a.left <= 0) {
       a.i = (a.i + 1) % sp.seq.length;
@@ -3342,7 +3764,7 @@ if (typeof window !== 'undefined') {
     return c;
   }
   var made = 0;
-  function make(sp, o, cls) {
+  function make(sp, o, cls, extra) {
     var c = canvasOf(sp.w, sp.h, o.scale > 0 ? +o.scale : 1, cls, o.label);
     var fixed = typeof o.frame === 'number', n = sp.seq.length;
     var a = {
@@ -3358,6 +3780,7 @@ if (typeof window !== 'undefined') {
     c.stop = function () { a.dead = true; };
     c.play = function () { if (moving && !still()) enrol(a); };
     c.play();
+    if (extra) extra(c, a);
     return c;
   }
 
@@ -3365,6 +3788,118 @@ if (typeof window !== 'undefined') {
     if (PEOPLE.indexOf(name) >= 0) return S[name + (pose === 'idle' ? ':idle' : pose === 'face' ? ':face' : '')];
     if (CATS.indexOf(name) >= 0) return S['cat-' + name + (pose === 'walk' ? ':walk' : '')];
     return S[name] || null;
+  }
+
+  /* ---- cat reactions (the API is described at Sprites.cat below)
+     host: { draw(bitmap) paints one reaction frame the way the cat faces, idle() repaints the cat's own pose,
+             hold(on) pauses or resumes the cat's own loop, list: { name: reaction } } */
+  function reactor(c, host) {
+    var cur = null, run = { node: c, step: step }, k = 0, saved = null;
+    var useTranslate = typeof c.style.translate === 'string';
+    function move(dx, dy) {
+      if (!k) k = (parseFloat(c.style.width) || c.width) / c.width;
+      var x = dx * k, y = -dy * k;
+      if (useTranslate) { c.style.translate = x || y ? x + 'px ' + y + 'px' : ''; return; }
+      if (saved === null) saved = c.style.transform || '';
+      c.style.transform = x || y ? 'translate(' + x + 'px,' + y + 'px)' + (saved ? ' ' + saved : '') : saved;
+    }
+    function show(r, st) { host.hold(true); host.draw(bmp(r.sp, st[0], false)); move(st[3], st[2]); }
+    function finish(ok) {
+      var p = cur;
+      if (!p) return;
+      cur = null;
+      if (p.timer) clearTimeout(p.timer);
+      run.dead = true;
+      move(0, 0); host.hold(false); host.idle();
+      p.settle(ok);
+    }
+    function step() {
+      if (!cur || cur.still || --cur.left > 0) return;
+      var r = cur.r, i = cur.i + 1;
+      if (r.loop && i === r.loop[1] + 1 && --cur.rounds > 0) i = r.loop[0];
+      if (i >= r.steps.length) { finish(true); return; }
+      cur.i = i; cur.left = r.steps[i][1];
+      show(r, r.steps[i]);
+    }
+    // the shared timer let go of this run (cut short, canvas gone, stopAll): that ends only an animated
+    // reaction; a still picture shown since (it never enrols) has its own timer and is left alone
+    run.gone = function () { if (cur && !cur.still) finish(false); };
+    function settler(o) {
+      var done = o && typeof o.done === 'function' ? o.done : null, resolve = null, settled = false;
+      var promise = typeof Promise === 'function' ? new Promise(function (res) { resolve = res; }) : null;
+      return {
+        promise: promise,
+        settle: function (ok) {
+          if (settled) return;
+          settled = true;
+          if (resolve) resolve(ok);
+          if (done) { try { done(ok); } catch (e) { /* the caller's own trouble */ } }
+        }
+      };
+    }
+    return {
+      list: function () { return Object.keys(host.list); },
+      reacting: function () { return cur && !cur.still ? cur.name : ''; },
+      calm: function (now) {
+        if (!cur) return;
+        if (cur.still) finish(true);
+        else if (now) finish(false);          // straight back to the sitting pose
+        else if (cur.r.loop) cur.rounds = 1;  // finish this round of the loop, then the way out
+      },
+      react: function (name, o) {
+        o = o || {};
+        var r = host.list[name];
+        if (cur && !cur.still) {               // one at a time: a second tap while he is busy changes nothing
+          if (cur.name === name && o.loop && cur.r.loop) cur.rounds = Infinity;
+          return cur.promise;
+        }
+        if (cur) finish(true);                 // a still picture from an earlier tap gives way
+        var s = settler(o);
+        if (!r) { s.settle(false); return s.promise; }
+        cur = { name: name, r: r, i: 0, left: r.steps[0][1], promise: s.promise, settle: s.settle,
+          rounds: r.loop ? (o.loop ? Infinity : 3) : 1, still: !!o.still || still() };
+        if (cur.still) {
+          // one representative frame, no movement; the promise settles straight away and the cat sits back
+          // down after about as long as the reaction would have taken (a looping purr stays until calm())
+          host.hold(true); host.draw(bmp(r.sp, r.rep, false));
+          s.settle(true);
+          if (!(r.loop && o.loop)) {
+            var ms = 0;
+            r.steps.forEach(function (st) { ms += st[1] * TICK; });
+            cur.timer = setTimeout(function () { finish(true); }, Math.max(800, ms));
+          }
+          return s.promise;
+        }
+        show(r, r.steps[0]);
+        enrol(run);
+        return s.promise;
+      }
+    };
+  }
+  // give a canvas the reaction methods (see Sprites.cat)
+  function reactable(c, rx) {
+    c.react = rx.react;
+    c.reactions = rx.list;
+    c.reacting = rx.reacting;
+    c.calm = rx.calm;
+    var stop = c.stop;
+    if (stop) c.stop = function () { rx.calm(true); stop(); };
+    return c;
+  }
+  function catReactor(c, a, id, walking) {
+    var list = REACT[id + (walking ? '~walk' : '')] || {};
+    return reactor(c, {
+      list: list,
+      hold: function (on) { a.hold = on; },
+      idle: function () { paint(a); },
+      draw: function (img) {
+        var ctx = a.ctx;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, a.sp.w, a.sp.h);
+        if (a.flip) ctx.setTransform(-1, 0, 0, 1, a.sp.w, 0);
+        ctx.drawImage(img, 0, 0);
+      }
+    });
   }
 
   /* ---- a string of holiday lights ('lights'), or a wooden bar counter with lights along its front ('counter') */
@@ -3453,7 +3988,8 @@ if (typeof window !== 'undefined') {
     var sit = S['cat-' + id], walk = S['cat-' + id + ':walk'];
     var c = canvasOf(sit.w, sit.h, k, 'sprite-cat sprite-stroll'), ctx = c.getContext('2d');
     var x = typeof o.x === 'number' ? o.x : 8, dir = 1, mode = 'sit', left = 16 + Math.floor(Math.random() * 24), f = 0, blink = 0;
-    c.style.position = 'absolute'; c.style.bottom = '0'; c.style.pointerEvents = 'none';
+    var held = false;
+    c.style.position = 'absolute'; c.style.bottom = '0'; c.style.pointerEvents = o.tappable ? 'auto' : 'none';
     try { if (window.getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) { /* leave it */ }
     function draw() {
       var img = mode === 'sit' ? bmp(sit, f % 2, blink > 0) : bmp(walk, f % 4, false);
@@ -3468,6 +4004,7 @@ if (typeof window !== 'undefined') {
     var a = {
       node: c,
       step: function () {
+        if (held) return;              // a reaction is playing: he stays where he is
         var room = el.clientWidth - sit.w * k;
         if (mode === 'walk') {
           f++; x += dir * k;
@@ -3482,7 +4019,33 @@ if (typeof window !== 'undefined') {
       }
     };
     if (o.animate !== false && !still()) enrol(a);
-    return { el: c, stop: function () { a.dead = true; if (c.parentNode) c.parentNode.removeChild(c); } };
+    // reactions: 'greet' while he walks (stop, look at you, mew, walk on), the sitting ones while he sits
+    var list = {}, sits = REACT[id] || {};
+    Object.keys(sits).forEach(function (n) { list[n] = sits[n]; });
+    list.greet = (REACT[id + '~walk'] || {}).greet;
+    var rx = reactor(c, {
+      list: list,
+      hold: function (on) { held = on; },
+      idle: draw,
+      draw: function (img) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, sit.w, sit.h);
+        if (dir < 0) ctx.setTransform(-1, 0, 0, 1, sit.w, 0);
+        ctx.drawImage(img, 0, 0);
+      }
+    });
+    var react = rx.react;
+    rx.react = function (name, opts) {
+      if (rx.reacting()) return react(rx.reacting(), opts);
+      if (mode === 'walk') name = 'greet';
+      else if (!name || name === 'greet' || !list[name]) name = 'meow';
+      return react(name, opts);
+    };
+    reactable(c, rx);
+    return {
+      el: c, react: rx.react, reactions: rx.list, reacting: rx.reacting, calm: rx.calm,
+      stop: function () { rx.calm(true); a.dead = true; if (c.parentNode) c.parentNode.removeChild(c); }
+    };
   }
 
   window.Sprites = {
@@ -3503,10 +4066,17 @@ if (typeof window !== 'undefined') {
     // pose: 'sit' (default; tail flick and blink) or 'walk'; flip: true faces the other way
     cat: function (which, o) {
       o = o || {};
+      var id = CATS.indexOf(which) >= 0 ? which : 'doc', walking = o.pose === 'walk';
       return make(spriteFor(which, o.pose) || spriteFor('doc', o.pose), {
         scale: o.scale || 3, animate: o.animate, frame: o.frame, blink: o.blink, flip: o.flip, label: o.label
-      }, 'sprite-cat');
+      }, 'sprite-cat', function (c, a) { reactable(c, catReactor(c, a, id, walking)); });
     },
+    // the reactions a cat knows: Sprites.reactions('biz') (sitting) or Sprites.reactions('biz', 'walk') -> ['greet']
+    reactions: function (which, pose) {
+      var r = REACT[(CATS.indexOf(which) >= 0 ? which : 'doc') + (pose === 'walk' ? '~walk' : '')];
+      return r ? Object.keys(r) : [];
+    },
+    catExtras: CAT_EXTRAS,
     size: function (name, pose) {
       var sp = spriteFor(name, pose);
       return sp ? { w: sp.w, h: sp.h } : null;
@@ -3537,13 +4107,22 @@ if (typeof window !== 'undefined') {
     snow: snow,
     stroll: stroll,
     stopAll: function () {
+      var was = live;
       live.forEach(function (a) { a.dead = true; a.on = false; });
       live = [];
+      was.forEach(function (a) { if (a.gone) a.gone(); });
       if (timer) { clearInterval(timer); timer = null; }
     },
     // for tools/sprite-preview.mjs
     _errors: errors,
     _sprites: S,
+    // for tools/cat-reactions-preview.mjs: one reaction step as a 1:1 bitmap with its lift and nudge
+    _reaction: function (which, name, i, pose) {
+      var r = (REACT[which + (pose === 'walk' ? '~walk' : '')] || {})[name];
+      if (!r) return null;
+      var st = i === 'rep' ? [r.rep, 0, 0, 0] : r.steps[i];
+      return st ? { img: bmp(r.sp, st[0], false), ticks: st[1], lift: st[2], nudge: st[3], steps: r.steps.length, loop: r.loop } : null;
+    },
     _live: function () { return live.length; }
   };
   var api = window.Sprites;
@@ -9213,7 +9792,11 @@ var App = (function () {
     'wax-seal': ['..XXXX..', '.XXXXXX.', 'XXX..XXX', 'XX.XX.XX', 'XX.XX.XX', 'XXX..XXX', '.XXXXXX.', '..XXXX..'],
     bean: ['..XXXX..', '.XXXXXX.', 'XXXX.XXX', 'XXX.XXXX', 'XXX.XXXX', 'XXXX.XXX', '.XXXXXX.', '..XXXX..'],
     'bean-half': ['..XXoo..', '.XXXooo.', 'XXXX.ooo', 'XXX.oooo', 'XXX.oooo', 'XXXX.ooo', '.XXXooo.', '..XXoo..'],
-    'bean-empty': ['..oooo..', '.oooooo.', 'oooo.ooo', 'ooo.oooo', 'ooo.oooo', 'oooo.ooo', '.oooooo.', '..oooo..']
+    'bean-empty': ['..oooo..', '.oooooo.', 'oooo.ooo', 'ooo.oooo', 'ooo.oooo', 'oooo.ooo', '.oooooo.', '..oooo..'],
+    // the cats' speaker toggle (see THE CATS), and a heart for when the art has none
+    speaker: ['...X....', '..XX..X.', 'XXXX...X', 'XXXX.X.X', 'XXXX...X', '..XX..X.', '...X....'],
+    'speaker-off': ['...X....', '..XX....', 'XXXX.X.X', 'XXXX..X.', 'XXXX.X.X', '..XX....', '...X....'],
+    'cat-heart': ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...']
   };
   var MINI_ALIAS = { 'mug-steam': 'mug', kettle: 'mug', envelope: 'speech', flag: 'pin' };
 
@@ -9355,7 +9938,7 @@ var App = (function () {
       var S = sprites();
       if (!S || !S.stroll) return null;
       try {
-        return S.stroll(el, which, { scale: (opts && opts.scale) || 2, x: opts && opts.x, animate: !reducedMotion() });
+        return S.stroll(el, which, { scale: (opts && opts.scale) || 2, x: opts && opts.x, animate: !reducedMotion(), tappable: !!(opts && opts.tappable) });
       } catch (e) {
         return null;
       }
@@ -9806,6 +10389,718 @@ var App = (function () {
     }
   };
 
+  /* ================================================================== 3b cats */
+
+  /*
+   * THE CATS
+   * Doc and Biz answer a finger. A tap is a reaction with a word in a speech bubble (the first tap
+   * of a visit is a friendly meow; later ones vary, never the same twice running, and each cat
+   * has his favourites); a press of about half a second is petting: he purrs while held (hearts,
+   * "prrr...") and chirps on release; petting long enough puts him to sleep until the next tap.
+   * A few rarer finds: four quick taps (Biz gets the zoomies, Doc turns his back), a gift from Doc
+   * on a sealed day now and then, and a heart by the title once both cats have been petted.
+   *
+   * Manners: nothing runs until a cat is touched. The cat's own box is the only thing that takes
+   * the tap (his picture inside it does not, so a hop never reaches over a neighbour), it is a
+   * real button ("Pet Doc"), and a tap the double-tap guard swallows never reaches it. Bubbles
+   * are placed where they cover no control, or not drawn at all. Sound is made on the spot with
+   * Web Audio, quietly, only from inside a tap, and the speaker in the bubble silences it (and the
+   * buzz) for good on this device. Leaving the screen (catsDrop) ends every timer, bubble, heart
+   * and sound. Nothing here touches the server.
+   */
+  var CAT_NAMES = { doc: 'Doc', biz: 'Biz' };
+  var CAT_HOLD_MS = 450;          // a press this long is petting
+  var CAT_SLEEP_MS = 4000;        // and petting this long sends him to sleep
+  var CAT_QUICK_MS = 650;         // taps closer together than this count as "quick"
+  var CAT_QUICK_TAPS = 4;         // this many quick taps in a row is a rare find
+  var CAT_WORDS = {
+    doc: {
+      hello: 'meow!', meow: ['mrrow.', 'meow.', 'mrrp?'], hop: 'hup.', spin: '*turns round*', loaf: '*slow blink*',
+      greet: 'mrrp?', purr: 'prrr...', after: 'prrt.', sleep: 'zzz...', wake: 'mrrp?', rare: '*unimpressed*', gift: '*brings you a fish*'
+    },
+    biz: {
+      hello: 'mew!', meow: ['mew! mew!', 'meow!', 'mrrp?'], hop: 'boing!', spin: 'wheee!', stretch: '*yaaawn*', chase: 'tail?!',
+      greet: 'mew!', purr: 'prrr...', after: 'mrrp!', sleep: 'zzz...', wake: '*yaaawn*', rare: 'zoomies!!', gift: '*brings you a toy*'
+    }
+  };
+  // what each likes to do on a later tap (weights): Doc is unhurried, Biz is bouncy
+  var CAT_MOVES = { doc: { meow: 2, spin: 2, hop: 1, loaf: 2 }, biz: { hop: 3, spin: 2, meow: 2, stretch: 2, chase: 1 } };
+  var CAT_SOUNDS = { meow: 'meow', greet: 'meow', hop: 'chirp', chase: 'chirp', stretch: 'chirp' };
+
+  // ---- sound: a soft meow, a chirp and a purr, synthesised on the spot. One AudioContext, made
+  // the first time a cat is touched (inside that tap, which is what browsers allow), suspended
+  // again a moment after the last sound. Every voice has its own clock to let go of its nodes, so
+  // a context that never ran leaves nothing behind either.
+  var catSynth = (function () {
+    var ctx = null, live = 0, idle = null, noise = null;
+    var VOL = 0.05;
+    function Ctor() {
+      try { return window.AudioContext || window.webkitAudioContext || null; } catch (e) { return null; }
+    }
+    function context(make) {
+      if (!ctx && make) {
+        var C = Ctor();
+        if (!C) return null;
+        try { ctx = new C(); } catch (e) { ctx = null; }
+      }
+      if (!ctx) return null;
+      if (idle) { clearTimeout(idle); idle = null; }
+      try { if (ctx.state === 'suspended' && ctx.resume) { var r = ctx.resume(); if (r && r.catch) r.catch(function () { /* stays quiet */ }); } } catch (e) { /* stays quiet */ }
+      return ctx;
+    }
+    function sleepSoon() {
+      if (idle) clearTimeout(idle);
+      idle = setTimeout(function () {
+        idle = null;
+        try { if (ctx && !live && ctx.state === 'running' && ctx.suspend) ctx.suspend(); } catch (e) { /* fine */ }
+      }, 1500);
+    }
+    // a group of nodes that ends together: after `ms`, or when the returned function is called
+    function voice(nodes, ms) {
+      live++;
+      var done = false;
+      var timer = setTimeout(end, ms);
+      function end() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        for (var i = 0; i < nodes.length; i++) {
+          try { if (nodes[i].stop) nodes[i].stop(); } catch (e) { /* already stopped */ }
+          try { nodes[i].disconnect(); } catch (e) { /* already apart */ }
+        }
+        live--;
+        if (!live) sleepSoon();
+      }
+      return end;
+    }
+    function env(g, t0, peak, dur) {
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.04);
+      g.gain.setValueAtTime(peak, t0 + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    }
+    // "mi-AOW": a bright buzz whose pitch and brightness rise and fall. Doc is lower and longer.
+    function meow(c, which) {
+      var low = which === 'doc';
+      var t0 = c.currentTime + 0.01, dur = low ? 0.55 : 0.34, base = low ? 430 : 640;
+      var o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(base, t0);
+      o.frequency.linearRampToValueAtTime(base * 1.4, t0 + dur * 0.35);
+      o.frequency.linearRampToValueAtTime(base * 0.8, t0 + dur);
+      f.type = 'lowpass';
+      f.Q.value = 5;
+      f.frequency.setValueAtTime(500, t0);
+      f.frequency.linearRampToValueAtTime(2000, t0 + dur * 0.4);
+      f.frequency.linearRampToValueAtTime(650, t0 + dur);
+      env(g, t0, VOL, dur);
+      o.connect(f); f.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+      return voice([o, f, g], (dur + 0.4) * 1000);
+    }
+    // "mrrp": a short trill upwards
+    function chirp(c, which) {
+      var low = which === 'doc';
+      var t0 = c.currentTime + 0.01, dur = 0.16, base = low ? 620 : 860;
+      var o = c.createOscillator(), trill = c.createOscillator(), depth = c.createGain(), g = c.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(base, t0);
+      o.frequency.exponentialRampToValueAtTime(base * 1.6, t0 + dur);
+      trill.frequency.value = 34;
+      depth.gain.value = 40;
+      trill.connect(depth); depth.connect(o.frequency);
+      env(g, t0, VOL, dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); trill.start(t0); o.stop(t0 + dur + 0.05); trill.stop(t0 + dur + 0.05);
+      return voice([o, trill, depth, g], (dur + 0.4) * 1000);
+    }
+    // a low rumble for as long as he is held: soft noise through a low filter, pulsing at about 25 Hz
+    function purr(c, which) {
+      if (!noise) {
+        noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+        var d = noise.getChannelData(0);
+        for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      var t0 = c.currentTime + 0.01;
+      var src = c.createBufferSource(), lp = c.createBiquadFilter(), am = c.createGain(), lfo = c.createOscillator(), depth = c.createGain(), g = c.createGain();
+      src.buffer = noise;
+      src.loop = true;
+      lp.type = 'lowpass';
+      lp.frequency.value = 200;
+      am.gain.value = 0.5;
+      lfo.frequency.value = which === 'doc' ? 22 : 27;
+      depth.gain.value = 0.5;
+      lfo.connect(depth); depth.connect(am.gain);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.3);
+      src.connect(lp); lp.connect(am); am.connect(g); g.connect(c.destination);
+      src.start(t0); lfo.start(t0);
+      var end = voice([src, lfo, lp, am, depth, g], 60000);       // never longer than a minute, whatever happens
+      return function () {
+        try {
+          var t = c.currentTime;
+          g.gain.cancelScheduledValues(t);
+          g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        } catch (e) { /* cut it now */ }
+        setTimeout(end, 260);
+      };
+    }
+    var kinds = { meow: meow, chirp: chirp, purr: purr };
+    return {
+      // Inside a tap: make (or wake) the context, so that sound can follow.
+      // If no sound follows (a press that became a scroll, a cat with no speaker in reach), it is
+      // suspended again a moment later, like after any sound.
+      wake: function () { if (context(true) && !live) sleepSoon(); },
+      // play('meow' | 'chirp' | 'purr', 'doc' | 'biz') -> a function that stops it, or null
+      play: function (kind, which) {
+        var c = context(true);
+        if (!c || !kinds[kind]) return null;
+        try { return kinds[kind](c, which); } catch (e) { return null; }
+      },
+      live: function () { return live; },
+      state: function () { return ctx ? ctx.state : 'none'; }
+    };
+  })();
+
+  var catVisit = { seen: {}, petted: {}, heart: false, gift: false, force: '' };
+  var pets = [];
+  var catSay = null;
+  var catSayTimer = null;
+
+  function catQuiet() {
+    return store.get('cats:quiet') === true;
+  }
+
+  function catSound(kind, which) {
+    if (catQuiet() || doc.hidden) return null;
+    try { return catSynth.play(kind, which); } catch (e) { return null; }
+  }
+
+  // Bubbles are read out politely, through one live region that stays put.
+  function catAnnounce(text) {
+    try {
+      if (!catSay) {
+        catSay = h('span', { class: 'sr-only', 'aria-live': 'polite', test: 'cat-say' });
+        doc.body.appendChild(catSay);
+      }
+      setText(catSay, '');
+      if (catSayTimer) clearTimeout(catSayTimer);
+      catSayTimer = setTimeout(function () { catSayTimer = null; setText(catSay, text); }, 60);
+    } catch (e) { /* nothing to read out */ }
+  }
+
+  // Both cats petted in one visit: a small heart by the title for the rest of the visit.
+  function titleHeart(where) {
+    if (!catVisit.heart || !where || where.querySelector('.titleheart')) return;
+    var icon = art.deco('cat-heart', { scale: 2 });
+    if (icon) where.appendChild(h('span', { class: 'titleheart', role: 'img', 'aria-label': 'You petted both cats', title: 'You petted both cats', test: 'title-heart' }, icon));
+  }
+  function titleHearts() {
+    try {
+      titleHeart(doc.querySelector('.topbar__title'));
+      titleHeart(doc.querySelector('.who__window'));
+    } catch (e) { /* no heart */ }
+  }
+
+  // Where may a bubble go? Not over anything that takes a tap or typing (other than the cats).
+  function controlBoxes(except) {
+    var out = [];
+    try {
+      var list = doc.querySelectorAll('button, a[href], input, textarea, select, [role="button"], [tabindex]:not([tabindex="-1"]), .door');
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (except && except.contains(el)) continue;
+        if (el.classList.contains('catbtn') || el.classList.contains('catpet')) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) out.push(r);
+      }
+      var bar = shell.header;
+      if (bar && !bar.hidden) out.push(bar.getBoundingClientRect());
+    } catch (e) { /* place it anyway */ }
+    return out;
+  }
+
+  function overlaps(a, b, pad) {
+    pad = pad || 0;
+    return a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad;
+  }
+
+  /*
+   * catPet({ which, place, hit, sprite, scale, fxAfter }) makes one cat answer.
+   *   hit      the element that takes the tap (a button, or the strolling cat's own canvas)
+   *   sprite   what plays the reactions: the canvas from Sprites.cat, or the handle from Sprites.stroll
+   *   fxAfter  the element after which the bubble and hearts are put, outside anything that clips
+   * Returns { reset(), drop() }. It is dropped with the screen (catsDrop), or by hand.
+   */
+  function catPet(o) {
+    var which = o.which === 'biz' ? 'biz' : 'doc';
+    var words = CAT_WORDS[which];
+    var rx = o.sprite;
+    var p = { which: which, place: o.place, hit: o.hit, dead: false, sleeping: false, petting: false, last: '', taps: [], count: 0, walkPet: false, rareUntil: 0 };
+    var timers = [];
+    var hearts = null;            // the one interval that sends hearts up while he is held
+    var fx = null, bubble = null, bubbleText = null, bubbleSound = null, bubbleTimer = null, zz = null;
+    var purr = null, down = null, holdTimer = null, sleepTimer = null, swallowUntil = 0;
+    var off = [];
+
+    function later(fn, ms) {
+      var id = setTimeout(function () {
+        var at = timers.indexOf(id);
+        if (at !== -1) timers.splice(at, 1);
+        if (!p.dead) fn();
+      }, ms);
+      timers.push(id);
+      return id;
+    }
+    function cancel(id) {
+      if (!id) return null;
+      clearTimeout(id);
+      var at = timers.indexOf(id);
+      if (at !== -1) timers.splice(at, 1);
+      return null;
+    }
+    function on(target, type, fn, opts) {
+      target.addEventListener(type, fn, opts);
+      off.push(function () { target.removeEventListener(type, fn, opts); });
+    }
+    function still() { return reducedMotion(); }
+    function attached() { return !!(p.hit && doc.documentElement.contains(p.hit)); }
+    function catBox() { return (o.box || p.hit).getBoundingClientRect(); }
+    function busy() { try { return !!rx.reacting(); } catch (e) { return false; } }
+
+    function react(name, opts) {
+      opts = opts || {};
+      opts.still = !!opts.still || still();
+      try {
+        var promise = rx.react(name, opts);
+        return promise && promise.then ? promise : Promise.resolve(false);
+      } catch (e) { return Promise.resolve(false); }
+    }
+    function calm(now) { try { rx.calm(now); } catch (e) { /* he sits */ } }
+
+    // ---- the layer for bubbles and hearts: no size, at the origin of whatever it is placed in,
+    // so that page coordinates turn into its own by one subtraction. It takes no taps.
+    function layer() {
+      if (fx && fx.parentNode) return fx;
+      var after = o.fxAfter || p.hit;
+      fx = h('span', { class: 'catfx', test: 'cat-fx' });
+      if (after.parentNode) after.parentNode.insertBefore(fx, after.nextSibling);
+      return fx;
+    }
+    function origin() {
+      var r = layer().getBoundingClientRect();
+      return { x: r.left, y: r.top };
+    }
+
+    // a heart, a note, a sparkle: up it floats and is gone
+    function bit(icon, dx, ms) {
+      if (!attached()) return;
+      var f = layer();
+      while (f.querySelectorAll('.catfx__bit').length > 6) f.removeChild(f.querySelector('.catfx__bit'));
+      var c = catBox(), at = origin();
+      var art1 = art.deco(icon, { scale: 2 });
+      if (!art1) return;
+      var node = h('span', { class: 'catfx__bit' + (still() ? ' is-still' : ''), test: 'cat-' + icon, style: {
+        left: Math.round(c.left + c.width / 2 + dx - at.x - 7) + 'px',
+        top: Math.round(c.top + c.height * 0.15 - at.y - 12) + 'px',
+        '--dx': (dx > 0 ? 4 : -4) + 'px'
+      } }, art1);
+      f.appendChild(node);
+      later(function () { if (node.parentNode) node.parentNode.removeChild(node); }, ms || 1300);
+    }
+    function heart() {
+      var side = Math.random() < 0.5 ? -1 : 1;
+      bit(Math.random() < 0.6 ? 'cat-heart' : 'cat-heart-small', side * (4 + Math.floor(Math.random() * 10)), 1300);
+    }
+
+    // ---- the speech bubble
+    function soundButton() {
+      var b = h('button', { class: 'catbubble__sound', type: 'button', test: 'cat-sound', on: { click: function (ev) {
+        ev.stopPropagation();
+        var quiet = !catQuiet();
+        store.set('cats:quiet', quiet);
+        if (quiet) {
+          if (purr) { purr(); purr = null; }
+          stopBuzz();
+        }
+        paintSound();
+        catAnnounce(quiet ? 'Cat sounds off' : 'Cat sounds on');
+        if (bubble) holdBubble(2600);
+      } } });
+      return b;
+    }
+    function paintSound() {
+      if (!bubbleSound) return;
+      var quiet = catQuiet();
+      clear(bubbleSound);
+      bubbleSound.appendChild(art.icon(quiet ? 'speaker-off' : 'speaker', { px: 16, mono: true }));
+      bubbleSound.setAttribute('aria-label', quiet ? 'Cat sounds are off. Turn them on' : 'Cat sounds are on. Turn them off');
+      bubbleSound.setAttribute('aria-pressed', quiet ? 'true' : 'false');
+      bubbleSound.title = quiet ? 'Cat sounds off' : 'Cat sounds on';
+      bubbleSound.classList.toggle('is-off', quiet);
+    }
+    function dropBubble() {
+      bubbleTimer = cancel(bubbleTimer);
+      if (!bubble) return;
+      var hadFocus = false;
+      try { hadFocus = bubble.contains(doc.activeElement); } catch (e) { hadFocus = false; }
+      if (bubble.parentNode) bubble.parentNode.removeChild(bubble);
+      bubble = bubbleText = bubbleSound = null;
+      if (hadFocus && attached()) { try { p.hit.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    }
+    function holdBubble(ms) {
+      bubbleTimer = cancel(bubbleTimer);
+      if (ms) bubbleTimer = later(function () {
+        bubbleTimer = null;
+        try { if (bubble && bubble.contains(doc.activeElement)) { holdBubble(1500); return; } } catch (e) { /* drop it */ }
+        dropBubble();
+      }, ms);
+    }
+    // Put the bubble where it covers no control and stays on screen: above him if there is room,
+    // else beside him. Sizes count what is drawn: the bubble's 4 px bars and its shadow, and the
+    // bars outside every control. The whole bubble has the speaker in it (44 px, for a thumb);
+    // where that does not fit, a slimmer one with the words alone; where nothing fits, no bubble
+    // (the words are still read out). Returns 'full', 'slim' or ''.
+    function placeBubble() {
+      var c = catBox(), at = origin();
+      var vw = doc.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+      var gap = 4 * (o.scale || 2), cx = c.left + c.width / 2, head = c.top + c.height * 0.4;
+      var boxes = controlBoxes(bubble);
+      var top = stickyTop() + 2;
+      function drawn(x, y, W, H) { return { left: x - 4, top: y - 4, right: x + W + 8, bottom: y + H + 4 }; }
+      function free(r) {
+        if (r.left < 4 || r.right > vw - 4 || r.top < top || r.bottom > vh - 2) return false;
+        if (overlaps(r, c, 0)) return false;
+        for (var j = 0; j < boxes.length; j++) if (overlaps(r, boxes[j], 4)) return false;
+        return true;
+      }
+      var kinds = ['full', 'slim'];
+      for (var k = 0; k < kinds.length; k++) {
+        bubble.style.left = '0px';
+        bubble.style.top = '0px';
+        bubble.className = 'catbubble' + (kinds[k] === 'slim' ? ' catbubble--slim' : '');
+        bubbleSound.hidden = kinds[k] === 'slim';
+        bubble.style.visibility = 'hidden';
+        bubble.hidden = false;
+        var W = bubble.offsetWidth, H = bubble.offsetHeight;    // not the rect: the bubble may be mid-pop (scaled)
+        var fit = function (x) { return clamp(x, 8, vw - 12 - W); };
+        var tries = [[fit(cx - W / 2), c.top - gap - H, 'up'], [fit(c.right - W), c.top - gap - H, 'up'], [fit(c.left), c.top - gap - H, 'up']];
+        // beside him: level with his head first, then a little higher or lower
+        var steps = [0, -4, -8, -12, -16, -20, -24, -28, -32, 4, 8];
+        for (var i = 0; i < steps.length; i++) {
+          var y = Math.round(head - H / 2 + steps[i]);
+          tries.push([c.left - W - 12, y, 'left'], [c.right + 12, y, 'right']);
+        }
+        for (var t = 0; t < tries.length; t++) {
+          var x0 = tries[t][0], y0 = tries[t][1], side = tries[t][2];
+          var r = drawn(x0, y0, W, H);
+          if (side === 'up') r.bottom = y0 + H + 8;                 // the tail
+          if (side === 'left') r.right = x0 + W + 12;
+          if (side === 'right') r.left = x0 - 12;
+          if (!free(r)) continue;
+          bubble.className = 'catbubble catbubble--' + side + (kinds[k] === 'slim' ? ' catbubble--slim' : '') + (still() ? ' is-still' : '');
+          bubble.style.left = Math.round(x0 - at.x) + 'px';
+          bubble.style.top = Math.round(y0 - at.y) + 'px';
+          bubble.style.setProperty('--tail', Math.round(clamp(cx - x0, 14, W - 14)) + 'px');
+          bubble.style.setProperty('--tail-y', Math.round(clamp(head - y0, 8, H - 8)) + 'px');
+          bubble.style.visibility = '';
+          return kinds[k];
+        }
+      }
+      bubble.hidden = true;
+      bubble.style.visibility = '';
+      return '';
+    }
+    // say('meow!', ms): ms 0 keeps it up until said otherwise. Sound is allowed only while the
+    // speaker to silence it is on screen with it (p.loud).
+    function say(text, ms) {
+      p.loud = false;
+      if (!attached()) return;
+      if (!bubble) {
+        bubbleText = h('span', { class: 'catbubble__text', 'aria-hidden': 'true' });
+        bubbleSound = soundButton();
+        bubble = h('div', { class: 'catbubble', test: 'cat-bubble', 'data-cat': which }, bubbleText, bubbleSound);
+        bubble.addEventListener('focusout', function () { if (bubble && !bubbleTimer) holdBubble(1500); });
+        layer().appendChild(bubble);
+      }
+      setText(bubbleText, text);
+      paintSound();
+      p.loud = placeBubble() === 'full';
+      catAnnounce(CAT_NAMES[which] + ': ' + text);
+      holdBubble(ms === 0 ? 0 : (ms || 2200));
+    }
+    // a sound, only with the speaker in reach
+    function voice(kind) {
+      return p.loud ? catSound(kind, which) : null;
+    }
+
+    // ---- what a tap does
+    function pick() {
+      var known = [];
+      try { known = rx.reactions(); } catch (e) { known = []; }
+      var table = CAT_MOVES[which], pool = [], total = 0;
+      for (var name in table) {
+        if (name === p.last || known.indexOf(name) === -1) continue;
+        pool.push([name, table[name]]);
+        total += table[name];
+      }
+      if (!pool.length) return 'meow';
+      var roll = Math.random() * total;
+      for (var i = 0; i < pool.length; i++) { roll -= pool[i][1]; if (roll < 0) return pool[i][0]; }
+      return pool[pool.length - 1][0];
+    }
+    function wordFor(name) {
+      var w = words[name];
+      if (Object.prototype.toString.call(w) === '[object Array]') return w[Math.floor(Math.random() * w.length)];
+      return w || words.hello;
+    }
+    function play(name, text) {
+      p.last = name;
+      react(name);
+      var playing = '';
+      try { playing = rx.reacting(); } catch (e) { playing = ''; }
+      if (playing === 'greet') name = 'greet';                  // the strolling cat was walking: he greets instead
+      say(text || wordFor(name));
+      if (CAT_SOUNDS[name]) voice(CAT_SOUNDS[name]);
+      if (name === 'meow' || name === 'greet') bit('cat-note', which === 'doc' ? 10 : -10, 1200);
+      if (name === 'spin' || name === 'hop') bit('cat-sparkle', 12, 1000);
+      if (name === 'loaf') bit('cat-zz', 8, 1800);
+    }
+    function rare() {
+      calm(true);
+      p.last = which === 'biz' ? 'chase' : 'snub';
+      say(words.rare, 2600);
+      if (which === 'biz') {
+        voice('chirp');
+        bit('cat-sparkle', -14, 1000); bit('cat-sparkle', 14, 1000);
+        react('chase').then(function (ok) {
+          if (!ok || p.dead || still()) return;
+          bit('cat-sparkle', 0, 1000);
+          react('hop').then(function (ok2) { if (ok2 && !p.dead) react('spin'); });
+        });
+      } else {
+        react('snub');
+      }
+    }
+    function gift() {
+      catVisit.gift = true;
+      p.last = 'meow';
+      react('meow');
+      say(words.gift, 2800);
+      voice('chirp');
+      var f = layer(), c = catBox(), at = origin();
+      var icon = art.deco(which === 'doc' ? 'cat-fish' : 'cat-yarn', { scale: 2 });
+      if (!icon) return;
+      // at his front paws, on the side of the screen's edge (never towards a button)
+      var inward = o.flip ? -1 : 1;
+      var x = inward > 0 ? c.left + c.width * 0.08 : c.right - c.width * 0.08 - 18;
+      f.appendChild(h('span', { class: 'catfx__gift', test: 'cat-gift', style: { left: Math.round(x - at.x) + 'px', top: Math.round(c.bottom - 10 - at.y) + 'px' } }, icon));
+      bit('cat-sparkle', inward * -c.width * 0.3, 1100);
+    }
+    function wake() {
+      p.sleeping = false;
+      if (zz && zz.parentNode) zz.parentNode.removeChild(zz);
+      zz = null;
+      calm(true);
+      var name = which === 'biz' ? 'stretch' : 'meow';
+      p.last = name;
+      react(name);
+      say(words.wake, 1800);
+      voice('chirp');
+    }
+    function onTap() {
+      if (p.dead || !attached()) return;
+      if (Date.now() < swallowUntil) return;                   // the click that ends a press
+      var t = Date.now();                                      // (a sound below is asked for inside this click, which is what lets it play)
+      p.taps.push(t);
+      if (p.taps.length > CAT_QUICK_TAPS) p.taps.shift();
+      var quick = p.taps.length === CAT_QUICK_TAPS;
+      for (var i = 1; i < p.taps.length && quick; i++) quick = p.taps[i] - p.taps[i - 1] < CAT_QUICK_MS;
+      var forced = catVisit.force;                             // a test asking for a find (__advent.cats.force)
+      p.count++;
+      if (p.sleeping) { p.taps = []; wake(); return; }
+      if (quick || forced === 'rare') {
+        p.taps = [];
+        if (Date.now() < p.rareUntil && forced !== 'rare') return;   // still at it: more mashing does not start him over
+        catVisit.force = '';
+        p.rareUntil = Date.now() + 3000;
+        rare();
+        return;
+      }
+      if (busy()) return;                                      // he is in the middle of something: a tap more changes nothing
+      if (forced && forced !== 'gift' && CAT_MOVES[which][forced]) { catVisit.force = ''; catVisit.seen[which] = true; play(forced); return; }
+      if (!catVisit.seen[which]) { catVisit.seen[which] = true; play('meow', words.hello); return; }
+      if (o.place === 'day' && !catVisit.gift && (forced === 'gift' || (p.count >= 3 && Math.random() < 0.3))) { catVisit.force = ''; gift(); return; }
+      play(pick());
+    }
+
+    // ---- petting: a press held for about half a second
+    function stopBuzz() {
+      try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) { /* no buzz here */ }
+    }
+    function startPet() {
+      holdTimer = null;
+      if (p.dead || !attached()) return;
+      p.petting = true;
+      swallowUntil = Infinity;
+      catVisit.seen[which] = true;
+      if (p.sleeping) { say(words.sleep, 0); return; }        // he sleeps on, and likes it
+      calm(true);
+      react('purr', { loop: true });
+      var playing = '';
+      try { playing = rx.reacting(); } catch (e) { playing = ''; }
+      p.walkPet = playing === 'greet';
+      p.last = 'purr';
+      say(words.purr, 0);
+      purr = voice('purr');
+      if (p.loud && !catQuiet()) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* no buzz here */ } }
+      heart();
+      if (!still()) hearts = setInterval(function () { if (p.dead || !attached()) { endPet(false); return; } heart(); }, 600);
+      if (!p.walkPet) sleepTimer = later(fallAsleep, CAT_SLEEP_MS);
+    }
+    function fallAsleep() {
+      sleepTimer = null;
+      if (!p.petting) return;
+      p.sleeping = true;
+      if (hearts) { clearInterval(hearts); hearts = null; }
+      if (purr) { purr(); purr = null; }
+      calm(true);
+      react('purr', { loop: true, still: true });              // eyes shut, held until the next tap
+      var f = layer(), c = catBox(), at = origin();
+      var icon = art.deco('cat-zz', { scale: 2 });
+      if (icon) {
+        zz = h('span', { class: 'catfx__zz' + (still() ? ' is-still' : ''), test: 'cat-zz', style: {
+          left: Math.round(c.left + c.width * (o.flip ? 0.12 : 0.62) - at.x) + 'px',
+          top: Math.round(c.top - 6 - at.y) + 'px'
+        } }, icon);
+        f.appendChild(zz);
+      }
+      say(words.sleep, 0);
+    }
+    function endPet(chirp) {
+      if (!p.petting) return;
+      p.petting = false;
+      swallowUntil = Date.now() + 700;
+      if (hearts) { clearInterval(hearts); hearts = null; }
+      sleepTimer = cancel(sleepTimer);
+      if (purr) { purr(); purr = null; }
+      catVisit.petted[which] = true;
+      if (catVisit.petted.doc && catVisit.petted.biz && !catVisit.heart) {
+        catVisit.heart = true;
+        titleHearts();
+      }
+      if (p.sleeping) { holdBubble(1800); return; }
+      calm(false);                                             // the purr plays its way out
+      if (chirp) {
+        say(words.after, 1600);
+        voice('chirp');
+      } else {
+        holdBubble(600);
+      }
+    }
+    function cancelDown() {
+      holdTimer = cancel(holdTimer);
+      down = null;
+    }
+
+    function onDown(ev) {
+      if (p.dead || down || (ev.button && ev.button > 0) || ev.isPrimary === false) return;
+      if (ghostTap(ev.clientX, ev.clientY)) return;            // see THE DOUBLE-TAP GUARD
+      if (!catQuiet()) catSynth.wake();
+      down = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, mouse: ev.pointerType === 'mouse' };
+      holdTimer = later(startPet, CAT_HOLD_MS);
+    }
+    function onMove(ev) {
+      if (!down || ev.pointerId !== down.id || p.petting) return;
+      if (Math.abs(ev.clientX - down.x) > 10 || Math.abs(ev.clientY - down.y) > 10) cancelDown();
+    }
+    function onUp(ev) {
+      if (!down || ev.pointerId !== down.id) return;
+      var was = p.petting;
+      cancelDown();
+      if (was) endPet(true);
+    }
+    function onCancel(ev) {
+      if (!down || ev.pointerId !== down.id) return;
+      if (ev.type === 'pointerleave' && !down.mouse) return;   // a finger "leaves" on lifting: pointerup has it
+      var was = p.petting;
+      cancelDown();
+      if (was) endPet(false);                                   // a scroll took over: he stops, without a word
+    }
+
+    on(p.hit, 'click', function (ev) { ev.stopPropagation(); onTap(); });
+    on(p.hit, 'contextmenu', function (ev) { ev.preventDefault(); });
+    on(p.hit, 'mousedown', function (ev) { if (ev.detail > 1) ev.preventDefault(); });      // no text selected by a double click
+    on(p.hit, 'dragstart', function (ev) { ev.preventDefault(); });
+    if (window.PointerEvent) {
+      on(p.hit, 'pointerdown', onDown);
+      on(p.hit, 'pointermove', onMove);
+      on(p.hit, 'pointerup', onUp);
+      on(p.hit, 'pointercancel', onCancel);
+      on(p.hit, 'pointerleave', onCancel);
+    }
+    if (p.hit.tagName !== 'BUTTON') {
+      // the strolling cat is a canvas with the button role: Enter and Space work as on a button
+      on(p.hit, 'keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); onTap(); }
+        else if (ev.key === ' ' || ev.key === 'Spacebar') ev.preventDefault();
+      });
+      on(p.hit, 'keyup', function (ev) {
+        if (ev.key === ' ' || ev.key === 'Spacebar') { ev.preventDefault(); onTap(); }
+      });
+    }
+
+    // Everything back to how it was before the first touch (he stays on the page).
+    p.reset = function () {
+      cancelDown();
+      while (timers.length) clearTimeout(timers.pop());
+      holdTimer = sleepTimer = bubbleTimer = null;
+      if (hearts) { clearInterval(hearts); hearts = null; }
+      if (purr) { purr(); purr = null; }
+      p.petting = false;
+      p.sleeping = false;
+      calm(true);
+      if (fx && fx.parentNode) fx.parentNode.removeChild(fx);
+      fx = bubble = bubbleText = bubbleSound = zz = null;
+    };
+    p.drop = function () {
+      if (p.dead) return;
+      p.reset();
+      p.dead = true;
+      while (off.length) { try { off.pop()(); } catch (e) { /* gone with the element */ } }
+      var at = pets.indexOf(p);
+      if (at !== -1) pets.splice(at, 1);
+    };
+    p.state = function () {
+      var playing = '';
+      try { playing = rx.reacting(); } catch (e) { playing = ''; }
+      return { which: which, place: p.place, reacting: playing, petting: p.petting, sleeping: p.sleeping, last: p.last, bubble: bubble && !bubble.hidden && bubbleText ? bubbleText.textContent : '' };
+    };
+    pets.push(p);
+    return p;
+  }
+
+  // The screen is changing: every cat lets go of everything (timers, bubbles, hearts, sound).
+  function catsDrop(scope) {
+    var list = pets.slice();
+    for (var i = 0; i < list.length; i++) {
+      if (!scope || !list[i].hit || scope.contains(list[i].hit) || !doc.documentElement.contains(list[i].hit)) list[i].drop();
+    }
+  }
+
+  try {
+    doc.addEventListener('visibilitychange', function () {
+      if (!doc.hidden) return;
+      for (var i = 0; i < pets.length; i++) { if (pets[i].petting) pets[i].reset(); }
+    });
+  } catch (e) { /* fine */ }
+
+  // A sitting cat in a button of its own: art.cat() inside, the button is all that takes the tap.
+  function catButton(which, canvas, cls, test) {
+    return h('button', { class: 'catbtn ' + cls, type: 'button', 'aria-label': 'Pet ' + CAT_NAMES[which], test: test, 'data-cat': which }, canvas);
+  }
+
   /* ================================================================== 4 backend */
 
   var MESSAGES = {
@@ -10111,6 +11406,7 @@ var App = (function () {
 
   function render() {
     closeAllLayers();
+    catsDrop();
     if (current) {
       for (var i = 0; i < current.cleanups.length; i++) {
         try { current.cleanups[i](); } catch (e) { /* keep leaving */ }
@@ -10284,6 +11580,7 @@ var App = (function () {
     } else {
       header.appendChild(h('div', { class: 'topbar__title' }, art.icon('mug', { px: 32 }), h('span', { text: 'Coffee Advent' })));
     }
+    titleHearts();
     if (state.who) {
       header.appendChild(h('button', {
         class: 'whochip', type: 'button', test: 'switch-who',
@@ -10397,6 +11694,7 @@ var App = (function () {
       h('h1', { class: 'who__title' }, 'Coffee ', h('b', { text: 'Advent' })),
       h('span', { class: 'who__sill', 'aria-hidden': 'true' }));
     var cat = art.cat('biz', { scale: 2 });
+    var catSeat = cat ? catButton('biz', cat, 'who__cat', 'cat-who') : null;
     add(el, [
       h('div', { class: 'who__head' },
         pane,
@@ -10405,10 +11703,12 @@ var App = (function () {
       // came here from the chip in the header: one tap back to where you were, as who you were
       state.who ? ui.button('Stay as ' + nameOf(state.who), { kind: 'gold', block: true, icon: 'arrow-left', iconPx: 20, test: 'who-stay', onClick: function () { enterAs(state.who); } }) : null,
       h('div', { class: 'who__foot' },
-        cat ? h('span', { class: 'who__cat', 'aria-hidden': 'true' }, cat) : null,
+        catSeat,
         h('p', { text: '24 coffees, tasted blind. Notes first, then the reveal.' })),
       buildLine()
     ]);
+    if (catSeat) catPet({ which: 'biz', place: 'who', hit: catSeat, sprite: cat, scale: 2 });
+    titleHeart(pane);
     var snow = art.snow(sky, { scale: 3 });
     ctx.onLeave(function () { if (snow) snow.stop(); });
   };
@@ -10543,9 +11843,9 @@ var App = (function () {
     el.classList.add('cal');
     var hero = h('div');
     var grid = h('div');
-    var scene = h('div', { class: 'calscene', 'aria-hidden': 'true', hidden: true },
-      h('span', { class: 'calscene__tree' }, art.icon('tree', { scale: 3 })),
-      h('span', { class: 'calscene__gift' }, art.icon('gift', { scale: 2 })));
+    var scene = h('div', { class: 'calscene', hidden: true },
+      h('span', { class: 'calscene__tree', 'aria-hidden': 'true' }, art.icon('tree', { scale: 3 })),
+      h('span', { class: 'calscene__gift', 'aria-hidden': 'true' }, art.icon('gift', { scale: 2 })));
     // the season's scoreboard: standings, the map game, ratings (only days this person has sealed)
     var boardLink = ui.button('Scoreboard', { kind: 'quiet', block: true, icon: 'trophy', iconAfter: 'arrow-right', iconPx: 24, class: 'calboard', test: 'scoreboard-open', onClick: function () { go({ screen: 'season' }); } });
     add(el, [hero, boardLink, grid, scene]);
@@ -10557,7 +11857,20 @@ var App = (function () {
     function drawScene(season) {
       if (!art.has('tree')) return;
       scene.hidden = false;
-      if (!cat) cat = art.stroll(scene, season.today % 2 ? 'doc' : 'biz', { scale: 2, x: 120 });
+      if (cat) return;
+      var which = season.today % 2 ? 'doc' : 'biz';
+      cat = art.stroll(scene, which, { scale: 2, x: 120, tappable: true });
+      // the cat himself is a button (the floor, the tree and the present are only scenery)
+      if (cat && cat.el && cat.react) {
+        cat.el.classList.add('catpet');
+        cat.el.removeAttribute('aria-hidden');
+        cat.el.setAttribute('role', 'button');
+        cat.el.setAttribute('tabindex', '0');
+        cat.el.setAttribute('aria-label', 'Pet ' + CAT_NAMES[which]);
+        cat.el.setAttribute('data-test', 'cat-stroll');
+        cat.el.setAttribute('data-cat', which);
+        catPet({ which: which, place: 'calendar', hit: cat.el, sprite: cat, scale: 2, fxAfter: scene });
+      }
     }
 
     // A sealed day with chat that has not been read opens straight at the chat.
@@ -10770,6 +12083,7 @@ var App = (function () {
       closeAllLayers();                                        // a map sheet left open must not end up on top of the next view
       if (view && view.destroy) { try { view.destroy(); } catch (e) { /* keep going */ } }
       view = null;
+      catsDrop(body);
       art.stopIn(body);
       clear(body);
       armGuard();
@@ -11313,16 +12627,19 @@ var App = (function () {
 
   // ---- a door that is still shut
   views.dayLocked = function (host, ctx) {
-    var guard = art.cat(ctx.day % 2 ? 'doc' : 'biz', { scale: 2 });
+    var guardWhich = ctx.day % 2 ? 'doc' : 'biz';
+    var guard = art.cat(guardWhich, { scale: 2 });
+    var guardSeat = guard ? catButton(guardWhich, guard, 'lockedpanel__cat', 'cat-locked') : null;
     host.appendChild(ui.panel('Not yet!', { kind: 'night', class: 'lockedpanel', test: 'locked' },
-      guard ? h('span', { class: 'lockedpanel__cat', 'aria-hidden': 'true' }, guard) : null,
+      guardSeat,
       h('div', { class: 'row', style: { 'align-items': 'flex-start', gap: '16px' } },
         art.icon('lock', { px: 48 }),
         h('div', { class: 'stack stack--tight grow' },
           h('p', { class: 'lead strong', text: 'Day ' + ctx.day + ' opens on ' + longDateLabel(ctx.day) + '.' }),
           h('p', { class: 'muted', text: 'Doors open at midnight, New York time. No peeking.' }))),
       h('div', { style: { 'margin-top': '16px' } },
-        ui.button('Back to the calendar', { kind: 'gold', block: true, icon: 'arrow-left', iconPx: 20, onClick: function () { go({ screen: 'calendar' }); } }))));
+        ui.button('Back to the calendar', { kind: 'gold', block: true, icon: 'arrow-left', iconPx: 20, test: 'locked-back', onClick: function () { go({ screen: 'calendar' }); } }))));
+    if (guardSeat) catPet({ which: guardWhich, place: 'locked', hit: guardSeat, sprite: guard, scale: 2 });   // let go by show() and render() (catsDrop)
     return null;
   };
 
@@ -11706,15 +13023,17 @@ var App = (function () {
     var prevBtn = day > 1 ? ui.button('Day ' + (day - 1), { small: true, icon: 'arrow-left', iconPx: 16, test: 'daynav-prev', onClick: function () { go({ screen: 'day', day: day - 1 }); } }) : h('span');
     var nextBtn = day < DAYS ? ui.button('Day ' + (day + 1), { small: true, iconAfter: 'arrow-right', iconPx: 16, test: 'daynav-next', onClick: function () { go({ screen: 'day', day: day + 1 }); } }) : h('span');
     // Doc, the owner's other cat, sits at the end of that row that has no button: the bottom left
-    // corner on day 1, the bottom right one on the newest day and on the last. He is decoration
-    // (hidden from screen readers, no tab stop, no taps) and lies on top of the row, so no button
-    // ever moves for him. seatDoc() decides whether he may be seen at all.
+    // corner on day 1, the bottom right one on the newest day and on the last. He is a button of
+    // his own ("Pet Doc", see THE CATS) and lies on top of the row, so no other button ever moves
+    // for him. seatDoc() decides whether he may be seen at all.
     var DOC_SCALE = 3;                                         // 78 by 60 px: a little taller than the buttons he sits beside
     var DOC_CLEAR = 16;
     var doorsKnown = false;                                    // has the calendar said whether the next door is open?
     var docSide = day <= 1 ? 'left' : 'right';
+    var docPet = null;
     var docCat = art.cat('doc', { scale: DOC_SCALE, flip: docSide === 'right' });     // his tail towards the middle
-    var docSeat = docCat ? h('span', { class: 'daynav__cat daynav__cat--' + docSide, 'aria-hidden': 'true', hidden: true, test: 'daynav-doc' }, docCat) : null;
+    var docSeat = docCat ? catButton('doc', docCat, 'daynav__cat daynav__cat--' + docSide, 'daynav-doc') : null;
+    if (docSeat) docSeat.hidden = true;
     var onward = h('nav', { class: 'daynav', 'aria-label': 'Other days' },
       prevBtn,
       ui.button('Calendar', { small: true, kind: 'gold', test: 'daynav-cal', onClick: function () { go({ screen: 'calendar' }); } }),
@@ -11735,7 +13054,7 @@ var App = (function () {
         room = nav.width > 0 && x0 >= nav.left && x1 <= nav.right;
         // the right end is where "Day N+1" goes: not his until it is known that the door is still shut
         if (docSide === 'right' && day < DAYS && !doorsKnown) room = false;
-        var buttons = onward.querySelectorAll('button');
+        var buttons = onward.querySelectorAll('button:not(.catbtn)');
         for (var i = 0; i < buttons.length; i++) {
           var r = buttons[i].getBoundingClientRect();
           if (!(r.width > 0)) continue;                        // not on offer: the next door is still shut
@@ -11745,6 +13064,7 @@ var App = (function () {
         room = false;
       }
       if (room === !docSeat.hidden) return;
+      if (!room && docPet) docPet.reset();                     // no bubble or purr left behind by a cat who has gone
       docSeat.hidden = !room;
       try {
         if (room) docCat.play();                               // his sitting loop (asked for without animation when motion is unwanted, so then this does nothing)
@@ -11760,6 +13080,7 @@ var App = (function () {
 
     add(host, [tabBar, byId.coffee.el, byId.notes.el, byId.chat.el, onward]);
     if (docCat) { try { docCat.stop(); } catch (e) { /* fine */ } }                    // nothing ticks until he is seated
+    docPet = docSeat ? catPet({ which: 'doc', place: 'day', hit: docSeat, sprite: docCat, scale: DOC_SCALE, flip: docSide === 'right' }) : null;
     paintOnward(ctx.season || data.season);
     listen(window, 'resize', seatDoc);
     try {
@@ -12925,6 +14246,16 @@ var App = (function () {
     // ms until a tap on the spot of the last tap is taken at face value again (see THE DOUBLE-TAP GUARD)
     guardLeft: guardLeft,
     routeMode: function () { return routeMode; },
+    // the cats (see THE CATS): list() what each one on the page is doing, synth (wrap synth.play to
+    // hear what would be played), force('rare' | 'gift' | a move such as 'hop') for the next tap,
+    // visit() what this visit has seen
+    cats: {
+      list: function () { return pets.map(function (p) { return p.state(); }); },
+      synth: catSynth,
+      force: function (what) { catVisit.force = what ? String(what) : ''; },
+      visit: function () { return catVisit; },
+      quiet: catQuiet
+    },
     idle: function (quietMs) {
       quietMs = quietMs || 80;
       return new Promise(function (resolve) {
