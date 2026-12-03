@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Advent">
-<!--BOOT--><script>window.__BUILD="20261203-1813-6453565";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
+<!--BOOT--><script>window.__BUILD="20261203-2103-ec02412";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
 <style>
 /* ---- css/ui.css ---- */
 /*
@@ -1449,9 +1449,10 @@ button { border-radius: 0; }
 .scores { padding: 16px 12px 12px; }
 .scores .panel__title { margin: 0 4px 6px; }
 .scores__intro { margin: 0 4px 12px; font-size: var(--text-small); line-height: 1.2; color: var(--mocha); }
-.scores__sofar, .scores__tie { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; font-size: var(--text-small); line-height: 1.2; color: var(--roast); }
-.scores__sofar > canvas, .scores__tie > canvas, .scores__sofar > .fallback-icon, .scores__tie > .fallback-icon { flex: 0 0 auto; }
+.scores__sofar, .scores__tie, .scores__tiebreak { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; font-size: var(--text-small); line-height: 1.2; color: var(--roast); }
+.scores__sofar > canvas, .scores__tie > canvas, .scores__tiebreak > canvas, .scores__sofar > .fallback-icon, .scores__tie > .fallback-icon, .scores__tiebreak > .fallback-icon { flex: 0 0 auto; }
 .scores__tie { font-size: var(--text); color: var(--cranberry); }
+.scores__tiebreak { align-items: flex-start; }                  /* level on score, settled by the closer matches */
 .scorelist { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .scorerow {                          /* one person: face, name, score, the bar, the pairs */
   --edge: var(--mocha);
@@ -1493,8 +1494,19 @@ button { border-radius: 0; }
 .fpair { display: flex; flex-wrap: wrap; align-items: center; gap: 0; color: var(--ink); }
 .fpair__arrow { display: inline-flex; margin: 0 6px; line-height: 0; color: var(--caramel); }
 .fpair__theirs { color: var(--pine); }
-.fpair.is-faint, .fpair.is-faint .fpair__theirs { color: #a08670; }
-.fpair.is-faint .fpair__arrow { color: #cdb795; }
+/* a half match (the same family, not the same flavour): "(1/2)" (a half sign) after the roaster's flavour, in a
+   soft gold chip so it reads at a glance without a legend */
+.fpair__half {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px 1px;
+  background: #f6e6bf;
+  box-shadow: 0 0 0 2px #ead29a;
+  color: var(--roast);
+  font-size: var(--text-small);
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .scorerow__none .fpair__theirs { color: var(--pine); }
 
 .scorehis { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
@@ -6164,13 +6176,18 @@ if (typeof window !== 'undefined') {
  *   soft_f1 on 2026-12-01, day 1, before anything else was scored), AGREEMENT_RULE soft_f1
  *   (between two tasters), OFFICIAL_SOURCES { Onyx: onyx_notes }.
  *
+ * From 2 December 2026 (her commit 23366e5) the comparison against the official notes is her
+ * Claude flavour judge (section "the flavour judge"; docs/scoring-judge.md): MATCHING judge,
+ * JUDGE_MODEL claude-opus-5-5, JUDGE_EFFORT low. The old comparison (compare, score, explain)
+ * stays: her past seasons and the agreement between tasters use it.
+ *
  * Proved against the golden fixtures in test/fixtures/scoring/ (made by running her own code) to
  * at least nine decimal places: see test/scoring.test.mjs.
  */
 var AdventScoring = (function () {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.1';
 
   var SETTINGS = {
     extractionModel: 'claude-opus-5-5',
@@ -6339,7 +6356,10 @@ var AdventScoring = (function () {
   // exactly as scipy runs it, so ties are settled the way her results settle them: rows inserted
   // in order, columns scanned from the highest index down, a tie between equally short columns
   // going to the last free one scanned. A matrix with more rows than columns is solved
-  // transposed, and the answer sorted by row. Entries are first shifted by the smallest one.
+  // transposed, and the answer sorted by row. Entries are used as given: the scipy her Python 3.12
+  // runs (1.11 or later; checked against 1.10.1 and 1.15.3) does not shift them by the smallest one
+  // first, as scipy 1.8 did. The two differ only on pairings whose totals tie to rounding
+  // (fixtures keep only cases where both agree).
   function linearSumAssignment(cost) {
     var nr = cost.length;
     var nc = nr ? cost[0].length : 0;
@@ -6358,9 +6378,6 @@ var AdventScoring = (function () {
     } else {
       for (i = 0; i < nr; i++) c.push(cost[i].slice());
     }
-    var lowestEntry = Infinity;
-    for (i = 0; i < nr; i++) for (j = 0; j < nc; j++) if (c[i][j] < lowestEntry) lowestEntry = c[i][j];
-    for (i = 0; i < nr; i++) for (j = 0; j < nc; j++) c[i][j] = c[i][j] - lowestEntry;
 
     var u = new Array(nr);
     var v = new Array(nc);
@@ -6758,10 +6775,624 @@ var AdventScoring = (function () {
     return parts.join(' | ');
   }
 
+  // ---------------------------------------------------------------- the flavour judge (her change of 2 December)
+  //
+  // From 2026 her matching against the official notes is no longer "closeness above 0.5": Claude
+  // grades every taster flavour x official flavour pair as same (1), family (0.5) or unrelated (0)
+  // against the coffee flavour wheels (judge.py), the pairing maximises credit with closeness as a
+  // tiny tie-break (scoring.score_credits), and the day's tie-break is the total closeness of the
+  // credited pairs. Specified in docs/scoring-judge.md; pinned by test/fixtures/scoring/judge-*.json.
+  // Extraction, embeddings, agreement between tasters, rarity and the season tables are unchanged.
+
+  var JUDGE = {
+    matching: 'judge',              // config.MATCHING for 2026
+    model: 'claude-opus-5-5',       // config.JUDGE_MODEL
+    effort: 'low',                  // config.JUDGE_EFFORT
+    maxTokens: 16000,               // judge.py:80
+    beta: 'server-side-fallback-2026-07-01',
+    closenessWeight: 1e-3,          // scoring.py:87
+    grades: ['same', 'family', 'unrelated'],
+    cacheKind: 'judge'
+  };
+  var JUDGE_CREDIT = { same: 1.0, family: 0.5, unrelated: 0.0 };
+
+  // judge.RUBRIC, byte for byte (7,827 characters, sha256 da0c43e5...0360): the grading rules,
+  // then her flavour-wheel file as json.dumps(WHEEL, indent=1). The same text as
+  // test/fixtures/scoring/judge-system-prompt.txt, which the tests compare it with. Changing one
+  // byte changes every cache key, and so every grading of record.
+  var JUDGE_PROMPT =
+    "You grade pairs of coffee flavor descriptors for a blind coffee-tasting game. Each pair is two\n" +
+    "flavor words or phrases, A and B. Grade how well they match as coffee flavors, using the\n" +
+    "flavor wheels below to decide groups.\n" +
+    "\n" +
+    "GRADES\n" +
+    "- same (full credit): the same wheel entry. A synonym, or the entry plus a qualifier that is not\n" +
+    "  its own entry. Examples: red cherry / cherry, raw honey / honey, lime zest / lime,\n" +
+    "  rosewater / rose, cocoa / chocolate, cocoa / dark chocolate, tart / sour.\n" +
+    "- family (half credit): two different entries in the same innermost wheel group; or a group name\n" +
+    "  and one of its entries; or a sour word and a tart fruit. Examples: raspberry / strawberry,\n" +
+    "  peach / plum, pineapple / mango, walnut / almond, black tea / green tea, cherry / black cherry,\n" +
+    "  orange / blood orange, fruity / cherry, nutty / hazelnut, tart / lemon, citric acid / malic acid,\n" +
+    "  hot chocolate / dark chocolate.\n" +
+    "- unrelated (no credit): different groups, pairs that only share a word, and texture words.\n" +
+    "  Examples: cherry tomato / cherry, brown spice / brown sugar, chocolate / vanilla,\n" +
+    "  raspberry / cherry (Berry vs Stone Fruit), pineapple / strawberry, juicy / peach.\n" +
+    "\n" +
+    "RULES\n" +
+    "- Groups come from the Counter Culture wheel (\"groups\" in the JSON). Fruit is the only group with\n" +
+    "  subgroups (Citrus, Apple/Pear, Melon, Grape, Tropical Fruit, Stone Fruit, Berry, Dried Fruit);\n" +
+    "  two fruits are family only if they share a subgroup. The other groups have no subgroups.\n" +
+    "- For terms Counter Culture lacks, use the SCA wheel additions (\"sca_additions\"). When both wheels\n" +
+    "  have a term, Counter Culture's group wins (black tea is Vegetal, Earthy, Herb).\n" +
+    "- General vs specific is family, not same: fruity / cherry, nutty / hazelnut, stone fruit / peach.\n" +
+    "- Two separate wheel entries are family even if they share a word: cherry / black cherry,\n" +
+    "  orange / blood orange. A qualifier that is not its own entry (red cherry, ripe peach,\n" +
+    "  juicy peach) is still the same flavor as the entry.\n" +
+    "- CHOCOLATE: every plain chocolate word is the same flavor as every other: chocolate, cocoa,\n" +
+    "  cocoa powder, cacao, cacao nibs, dark, milk, bittersweet, semisweet and baker's chocolate,\n" +
+    "  rich chocolate, fudge. A chocolate dish or a chocolate-coated thing (hot chocolate, chocolate\n" +
+    "  cake, chocolate icing, brownie, chocolate-covered strawberries, chocolate orange) is family with\n" +
+    "  a plain chocolate word. White chocolate is family with the others, not same.\n" +
+    "- Terms on neither wheel go in the group they obviously belong to: cranberry is a Berry, oolong\n" +
+    "  sits with the teas in Vegetal, Earthy, Herb.\n" +
+    "- Acidity words are flavors (the Sour group). Sour, tart, acidic and bright acidity are synonyms\n" +
+    "  (same). A named acid vs a general sour word is family, as are two different acids. A sour word\n" +
+    "  vs a tart fruit is family: any Citrus, green apple, currant, cranberry, sour cherry, tamarind,\n" +
+    "  passion fruit, kiwi, pomegranate, rhubarb, or another clearly tart fruit.\n" +
+    "- Textures never match anything: juicy, silky, syrupy, round, crisp, smooth, creamy body,\n" +
+    "  mouthfeel words. Judge from the phrase: \"cream\" is a Sweet & Sugary flavor, \"creamy body\" is a\n" +
+    "  texture. A phrase mixing a texture and a flavor (\"crisp apple\") is graded on its flavor part.\n" +
+    "- Grade only the flavors. The order of A and B does not matter.\n" +
+    "\n" +
+    "FLAVOR WHEELS (JSON)\n" +
+    "{\n" +
+    " \"source\": \"Counter Culture Coffee Taster's Flavor Wheel, https://counterculturecoffee.com/cdn/shop/files/flavor-wheel_1280x.png\",\n" +
+    " \"note\": \"Groupings used by the match-quality rubric (docs/experiments/match-quality.md). Counter Culture is the primary wheel. Two different terms in the same innermost group are 'family'. Fruit is the only Counter Culture group with subgroups.\",\n" +
+    " \"groups\": {\n" +
+    "  \"Floral\": [\n" +
+    "   \"Hibiscus\",\n" +
+    "   \"Rose/Rosewater\",\n" +
+    "   \"Lavender\",\n" +
+    "   \"Magnolia\",\n" +
+    "   \"Honeysuckle\",\n" +
+    "   \"Jasmine\",\n" +
+    "   \"Orange Blossom\",\n" +
+    "   \"Lemongrass\"\n" +
+    "  ],\n" +
+    "  \"Fruit\": {\n" +
+    "   \"Citrus\": [\n" +
+    "    \"Lemon\",\n" +
+    "    \"Lime\",\n" +
+    "    \"Grapefruit\",\n" +
+    "    \"Clementine\",\n" +
+    "    \"Orange\",\n" +
+    "    \"Blood Orange\"\n" +
+    "   ],\n" +
+    "   \"Apple/Pear\": [\n" +
+    "    \"Green Apple\",\n" +
+    "    \"Red Apple\",\n" +
+    "    \"Asian Pear\"\n" +
+    "   ],\n" +
+    "   \"Melon\": [\n" +
+    "    \"Watermelon\",\n" +
+    "    \"Honeydew\",\n" +
+    "    \"Cantaloupe\"\n" +
+    "   ],\n" +
+    "   \"Grape\": [\n" +
+    "    \"White Grape\",\n" +
+    "    \"Green Grape\",\n" +
+    "    \"Red Grape\",\n" +
+    "    \"Concord Grape\"\n" +
+    "   ],\n" +
+    "   \"Tropical Fruit\": [\n" +
+    "    \"Lychee\",\n" +
+    "    \"Star Fruit\",\n" +
+    "    \"Tamarind\",\n" +
+    "    \"Passion Fruit\",\n" +
+    "    \"Pineapple\",\n" +
+    "    \"Mango\",\n" +
+    "    \"Papaya\",\n" +
+    "    \"Kiwi\",\n" +
+    "    \"Banana\",\n" +
+    "    \"Coconut\"\n" +
+    "   ],\n" +
+    "   \"Stone Fruit\": [\n" +
+    "    \"Peach\",\n" +
+    "    \"Nectarine\",\n" +
+    "    \"Apricot\",\n" +
+    "    \"Plum\",\n" +
+    "    \"Cherry\",\n" +
+    "    \"Black Cherry\"\n" +
+    "   ],\n" +
+    "   \"Berry\": [\n" +
+    "    \"Raspberry\",\n" +
+    "    \"Strawberry\",\n" +
+    "    \"Blueberry\",\n" +
+    "    \"Blackberry\",\n" +
+    "    \"Currant\"\n" +
+    "   ],\n" +
+    "   \"Dried Fruit\": [\n" +
+    "    \"Golden Raisin\",\n" +
+    "    \"Raisin\",\n" +
+    "    \"Dried Fig\",\n" +
+    "    \"Dried Date\",\n" +
+    "    \"Prune\"\n" +
+    "   ]\n" +
+    "  },\n" +
+    "  \"Chocolate\": [\n" +
+    "   \"Baker's Chocolate\",\n" +
+    "   \"Dark Chocolate\",\n" +
+    "   \"Bittersweet Chocolate\",\n" +
+    "   \"Milk Chocolate\",\n" +
+    "   \"White Chocolate\"\n" +
+    "  ],\n" +
+    "  \"Sweet & Sugary\": [\n" +
+    "   \"Vanilla\",\n" +
+    "   \"Marzipan\",\n" +
+    "   \"Nougat\",\n" +
+    "   \"Honey\",\n" +
+    "   \"Butter\",\n" +
+    "   \"Cream\",\n" +
+    "   \"Marshmallow\",\n" +
+    "   \"Cane Sugar\",\n" +
+    "   \"Simple Syrup\",\n" +
+    "   \"Brown Sugar\",\n" +
+    "   \"Caramel\",\n" +
+    "   \"Maple Syrup\",\n" +
+    "   \"Molasses\",\n" +
+    "   \"Cola\"\n" +
+    "  ],\n" +
+    "  \"Nut\": [\n" +
+    "   \"Almond\",\n" +
+    "   \"Hazelnut\",\n" +
+    "   \"Pecan\",\n" +
+    "   \"Cashew\",\n" +
+    "   \"Peanut\",\n" +
+    "   \"Walnut\"\n" +
+    "  ],\n" +
+    "  \"Grain & Cereal\": [\n" +
+    "   \"Fresh Bread\",\n" +
+    "   \"Malt\",\n" +
+    "   \"Barley\",\n" +
+    "   \"Wheat\",\n" +
+    "   \"Rye\",\n" +
+    "   \"Graham Cracker\",\n" +
+    "   \"Toasted Oats\",\n" +
+    "   \"Pastry\",\n" +
+    "   \"Popcorn\"\n" +
+    "  ],\n" +
+    "  \"Roast\": [\n" +
+    "   \"Carbon\",\n" +
+    "   \"Smoky\",\n" +
+    "   \"Burnt Sugar\",\n" +
+    "   \"Toast\"\n" +
+    "  ],\n" +
+    "  \"Spice\": [\n" +
+    "   \"Clove\",\n" +
+    "   \"Licorice/Anise\",\n" +
+    "   \"Cumin\",\n" +
+    "   \"Nutmeg\",\n" +
+    "   \"Ginger\",\n" +
+    "   \"Coriander\",\n" +
+    "   \"Cinnamon\",\n" +
+    "   \"White Pepper\",\n" +
+    "   \"Black Pepper\"\n" +
+    "  ],\n" +
+    "  \"Savory\": [\n" +
+    "   \"Sundried Tomato\",\n" +
+    "   \"Soy Sauce\",\n" +
+    "   \"Meat-like\",\n" +
+    "   \"Leathery\"\n" +
+    "  ],\n" +
+    "  \"Vegetal, Earthy, Herb\": [\n" +
+    "   \"Soil\",\n" +
+    "   \"Wood\",\n" +
+    "   \"Cedar\",\n" +
+    "   \"Tobacco\",\n" +
+    "   \"Straw\",\n" +
+    "   \"Leafy Greens\",\n" +
+    "   \"Olive\",\n" +
+    "   \"Green Pepper\",\n" +
+    "   \"Squash\",\n" +
+    "   \"Mushroom\",\n" +
+    "   \"Carrot\",\n" +
+    "   \"Tomato\",\n" +
+    "   \"Sweet Pea\",\n" +
+    "   \"Rhubarb\",\n" +
+    "   \"Grassy\",\n" +
+    "   \"Dill\",\n" +
+    "   \"Sage\",\n" +
+    "   \"Mint\",\n" +
+    "   \"Green Tea\",\n" +
+    "   \"Black Tea\",\n" +
+    "   \"Hops\",\n" +
+    "   \"Bergamot Oil\"\n" +
+    "  ]\n" +
+    " },\n" +
+    " \"sca_additions\": {\n" +
+    "  \"source\": \"SCA/WCR Coffee Taster's Flavor Wheel (2016), interactive version at https://notbadcoffee.com/flavor-wheel-en/\",\n" +
+    "  \"note\": \"Only for terms the Counter Culture wheel lacks. Where both wheels have a term, Counter Culture's group wins (e.g. Black Tea stays in Vegetal, Earthy, Herb).\",\n" +
+    "  \"new_groups\": {\n" +
+    "   \"Sour\": [\n" +
+    "    \"Sour\",\n" +
+    "    \"Tart\",\n" +
+    "    \"Acidic\",\n" +
+    "    \"Bright Acidity\",\n" +
+    "    \"Sour Aromatics\",\n" +
+    "    \"Acetic Acid\",\n" +
+    "    \"Butyric Acid\",\n" +
+    "    \"Isovaleric Acid\",\n" +
+    "    \"Citric Acid\",\n" +
+    "    \"Malic Acid\"\n" +
+    "   ],\n" +
+    "   \"Alcohol/Fermented\": [\n" +
+    "    \"Winey\",\n" +
+    "    \"Whiskey\",\n" +
+    "    \"Fermented\",\n" +
+    "    \"Overripe\"\n" +
+    "   ],\n" +
+    "   \"Papery/Musty\": [\n" +
+    "    \"Stale\",\n" +
+    "    \"Cardboard\",\n" +
+    "    \"Papery\",\n" +
+    "    \"Moldy/Damp\",\n" +
+    "    \"Musty/Dusty\",\n" +
+    "    \"Musty/Earthy\",\n" +
+    "    \"Animalic\",\n" +
+    "    \"Phenolic\"\n" +
+    "   ],\n" +
+    "   \"Chemical\": [\n" +
+    "    \"Bitter\",\n" +
+    "    \"Salty\",\n" +
+    "    \"Medicinal\",\n" +
+    "    \"Petroleum\",\n" +
+    "    \"Skunky\",\n" +
+    "    \"Rubber\"\n" +
+    "   ]\n" +
+    "  },\n" +
+    "  \"into_counter_culture_groups\": {\n" +
+    "   \"Vegetal, Earthy, Herb\": [\n" +
+    "    \"Olive Oil\",\n" +
+    "    \"Raw\",\n" +
+    "    \"Under-ripe\",\n" +
+    "    \"Peapod\",\n" +
+    "    \"Fresh\",\n" +
+    "    \"Dark Green\",\n" +
+    "    \"Vegetative\",\n" +
+    "    \"Hay-like\",\n" +
+    "    \"Herb-like\",\n" +
+    "    \"Beany\"\n" +
+    "   ],\n" +
+    "   \"Spice\": [\n" +
+    "    \"Pungent\",\n" +
+    "    \"Pepper\",\n" +
+    "    \"Brown Spice\"\n" +
+    "   ],\n" +
+    "   \"Roast\": [\n" +
+    "    \"Burnt\",\n" +
+    "    \"Acrid\",\n" +
+    "    \"Ashy\",\n" +
+    "    \"Brown Roast\"\n" +
+    "   ],\n" +
+    "   \"Sweet & Sugary\": [\n" +
+    "    \"Caramelized\",\n" +
+    "    \"Vanillin\",\n" +
+    "    \"Overall Sweet\",\n" +
+    "    \"Sweet Aromatics\"\n" +
+    "   ],\n" +
+    "   \"Savory\": [\n" +
+    "    \"Meaty/Brothy\"\n" +
+    "   ]\n" +
+    "  }\n" +
+    " },\n" +
+    " \"tart_fruits\": {\n" +
+    "  \"note\": \"A Sour-group word that isn't matched by another Sour word gets half credit against these. Reviewers may add others that are clearly tart.\",\n" +
+    "  \"groups\": [\n" +
+    "   \"Citrus\"\n" +
+    "  ],\n" +
+    "  \"terms\": [\n" +
+    "   \"Green Apple\",\n" +
+    "   \"Currant\",\n" +
+    "   \"Cranberry\",\n" +
+    "   \"Sour Cherry\",\n" +
+    "   \"Tart Cherry\",\n" +
+    "   \"Tamarind\",\n" +
+    "   \"Passion Fruit\",\n" +
+    "   \"Kiwi\",\n" +
+    "   \"Pomegranate\",\n" +
+    "   \"Rhubarb\"\n" +
+    "  ]\n" +
+    " }\n" +
+    "}";
+
+  // judge.SCHEMA, keys in the order she sends them.
+  var JUDGE_SCHEMA = {
+    type: 'object', additionalProperties: false, required: ['grades'], properties: {
+      grades: {
+        type: 'array', items: {
+          type: 'object', additionalProperties: false, required: ['id', 'grade'], properties: {
+            id: { type: 'string' },
+            grade: { type: 'string', enum: ['same', 'family', 'unrelated'] }
+          }
+        }
+      }
+    }
+  };
+
+  var JUDGE_HEADER = "A taster's flavors and Onyx's official flavors for one coffee. Grade every pair (A is the " +
+    "taster's flavor, B is Onyx's). Return one entry per id.\n\n";
+
+  // Python's str.isprintable() for one code point: not printable are the categories Cc, Cf, Cs,
+  // Co, Cn, Zl, Zp and Zs, except the ASCII space. (Engines without \p{} get a short list.)
+  var nonPrintableRe = null;
+  function pyNonPrintable(cp) {
+    if (cp < 0x20 || cp === 0x7f) return true;
+    if (cp < 0x7f) return false;
+    if (nonPrintableRe === null) {
+      try {
+        nonPrintableRe = new RegExp('^[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Co}\\p{Cn}\\p{Zl}\\p{Zp}\\p{Zs}]$', 'u');
+      } catch (e) {
+        nonPrintableRe = false;
+      }
+    }
+    if (nonPrintableRe) return nonPrintableRe.test(String.fromCodePoint(cp));
+    return (cp >= 0x80 && cp <= 0xa0) || cp === 0xad || (cp >= 0x2000 && cp <= 0x200f) || (cp >= 0x2028 && cp <= 0x202f) ||
+      (cp >= 0x205f && cp <= 0x206f) || cp === 0x3000 || cp === 0xfeff || (cp >= 0xd800 && cp <= 0xf8ff) || cp >= 0xf0000;
+  }
+
+  function hex(n, width) {
+    var s = n.toString(16);
+    while (s.length < width) s = '0' + s;
+    return s;
+  }
+
+  // Python's repr() of a str (what her f"{a!r}" writes into the user message): single quotes,
+  // unless the text holds ' and no ", then double quotes; \\, the quote, \t \n \r, and \xhh /
+  // \uhhhh / \Uhhhhhhhh (lower-case hex) for whatever Python does not print.
+  function pyRepr(text) {
+    var s = String(text);
+    var quote = s.indexOf("'") !== -1 && s.indexOf('"') === -1 ? '"' : "'";
+    var out = quote;
+    for (var i = 0; i < s.length;) {
+      var cp = s.codePointAt(i);
+      var ch = String.fromCodePoint(cp);
+      i += cp > 0xffff ? 2 : 1;
+      if (ch === quote || ch === '\\') out += '\\' + ch;
+      else if (ch === '\t') out += '\\t';
+      else if (ch === '\n') out += '\\n';
+      else if (ch === '\r') out += '\\r';
+      else if (!pyNonPrintable(cp)) out += ch;
+      else if (cp <= 0xff) out += '\\x' + hex(cp, 2);
+      else if (cp <= 0xffff) out += '\\u' + hex(cp, 4);
+      else out += '\\U' + hex(cp, 8);
+    }
+    return out + quote;
+  }
+
+  // judge._norm: " ".join(str(t).lower().split()) - Python's lower() and Python's whitespace.
+  var PY_SPACE_RUN = new RegExp('[\\t\\n\\u000b\\u000c\\r\\u001c-\\u001f \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]+', 'g');
+  function pyNorm(text) {
+    return String(text).toLowerCase().split(PY_SPACE_RUN).filter(function (w) { return w !== ''; }).join(' ');
+  }
+
+  // [[id, i, j]] taster-major: every official flavour for taster flavour 0, then 1, ...
+  function judgeIds(mine, theirs) {
+    var ids = [];
+    for (var i = 0; i < mine.length; i++) for (var j = 0; j < theirs.length; j++) ids.push(['t' + i + 'o' + j, i, j]);
+    return ids;
+  }
+
+  // judge.grade's user message for one taster against the official list (no trailing newline).
+  function judgeMessage(mine, theirs) {
+    var ids = judgeIds(mine, theirs);
+    var lines = [];
+    for (var k = 0; k < ids.length; k++) {
+      lines.push(ids[k][0] + ': A = ' + pyRepr(mine[ids[k][1]]) + ' | B = ' + pyRepr(theirs[ids[k][2]]));
+    }
+    return JUDGE_HEADER + lines.join('\n');
+  }
+
+  // Her cache key for a grading: make_key(JUDGE_MODEL, JUDGE_EFFORT, RUBRIC, text).
+  function judgeKey(message) {
+    return makeKey([JUDGE.model, JUDGE.effort, JUDGE_PROMPT, message]);
+  }
+
+  // The body of POST /v1/messages for one grading: her keyword arguments without `betas` (which
+  // is the anthropic-beta header), keys in the order her SDK sends them.
+  function judgeRequestBody(message) {
+    return {
+      model: JUDGE.model,
+      max_tokens: JUDGE.maxTokens,
+      fallbacks: 'default',
+      system: [{ type: 'text', text: JUDGE_PROMPT, cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: message }],
+      output_config: { effort: JUDGE.effort, format: { type: 'json_schema', schema: JUDGE_SCHEMA } }
+    };
+  }
+
+  function pyError(type, message) {
+    return { ok: false, error: { type: type, message: message } };
+  }
+
+  // Python's str(KeyError(key)) for a JSON value.
+  function keyErrorText(v) {
+    if (typeof v === 'string') return pyRepr(v);
+    if (v === null || v === undefined) return 'None';
+    if (v === true) return 'True';
+    if (v === false) return 'False';
+    return String(v);
+  }
+
+  function isPlainObject(v) {
+    return !!v && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  // judge._call on a Messages API answer that arrived (HTTP 200, parsed): her checks, in her order.
+  //   -> { ok: true, grades, served_by } (what her cache keeps) | { ok: false, error: { type, message } }
+  // stop_reason "refusal" or "max_tokens" raises; any other is read. The FIRST text block is
+  // parsed as JSON and its "grades" taken, whatever it holds. served_by: the model that answered.
+  function judgeReply(body) {
+    if (!isPlainObject(body)) return pyError('TypeError', 'not a message');
+    if (body.stop_reason === 'refusal' || body.stop_reason === 'max_tokens') {
+      return pyError('RuntimeError', 'flavor judge stopped with ' + body.stop_reason);
+    }
+    var content = Array.isArray(body.content) ? body.content : [];
+    var text = null;
+    for (var i = 0; i < content.length; i++) {
+      if (content[i] && content[i].type === 'text') { text = content[i].text; break; }
+    }
+    if (text === null) return pyError('StopIteration', '');
+    var parsed;
+    try {
+      parsed = JSON.parse(String(text));
+    } catch (e) {
+      return pyError('JSONDecodeError', 'not JSON');
+    }
+    if (!isPlainObject(parsed)) return pyError('TypeError', 'the answer is not an object');
+    if (!Object.prototype.hasOwnProperty.call(parsed, 'grades')) return pyError('KeyError', "'grades'");
+    return { ok: true, grades: parsed.grades, served_by: typeof body.model === 'string' ? body.model : JUDGE.model };
+  }
+
+  // judge.grade after the call: her credit matrix from a stored `grades` value.
+  //   by_id = {g["id"]: g["grade"] for g in grades}   (unknown ids ignored, the last duplicate wins)
+  //   credit[i][j] = 1.0 if _norm(a) == _norm(b) else CREDIT[by_id.get("t{i}o{j}", "unrelated")]
+  // -> { ok: true, credit, grade } (grade: the grade in effect per pair, "same" for identical text)
+  //  | { ok: false, error } where her code raises (an entry without id or grade, a grade outside
+  //    the three on a pair that is looked up).
+  function judgeCredits(mine, theirs, grades) {
+    var credit = [];
+    var grade = [];
+    var i;
+    var j;
+    if (!mine.length || !theirs.length) {
+      for (i = 0; i < mine.length; i++) { credit.push([]); grade.push([]); }
+      return { ok: true, credit: credit, grade: grade };
+    }
+    var items;
+    if (Array.isArray(grades)) items = grades;
+    else if (typeof grades === 'string') items = grades.split('');
+    else if (isPlainObject(grades)) items = Object.keys(grades);
+    else return pyError('TypeError', 'grades is not iterable');
+    var byId = {};
+    for (var k = 0; k < items.length; k++) {
+      var g = items[k];
+      if (!isPlainObject(g)) return pyError('TypeError', 'an entry is not an object');
+      if (!Object.prototype.hasOwnProperty.call(g, 'id')) return pyError('KeyError', "'id'");
+      var id = g.id;
+      if (!Object.prototype.hasOwnProperty.call(g, 'grade')) return pyError('KeyError', "'grade'");
+      if (id !== null && typeof id === 'object') return pyError('TypeError', 'unhashable id');
+      if (typeof id === 'string') byId['=' + id] = g.grade;
+    }
+    for (i = 0; i < mine.length; i++) {
+      var crow = [];
+      var grow = [];
+      for (j = 0; j < theirs.length; j++) {
+        if (pyNorm(mine[i]) === pyNorm(theirs[j])) { crow.push(1.0); grow.push('same'); continue; }
+        var key = '=t' + i + 'o' + j;
+        var v = Object.prototype.hasOwnProperty.call(byId, key) ? byId[key] : 'unrelated';
+        if (v !== null && typeof v === 'object') return pyError('TypeError', 'unhashable grade');
+        if (typeof v !== 'string' || !Object.prototype.hasOwnProperty.call(JUDGE_CREDIT, v)) return pyError('KeyError', keyErrorText(v));
+        crow.push(JUDGE_CREDIT[v]);
+        grow.push(v);
+      }
+      credit.push(crow);
+      grade.push(grow);
+    }
+    return { ok: true, credit: credit, grade: grade };
+  }
+
+  // The app's own check before a grading is stored (a deliberate departure from her tool, which
+  // stores an answer first and then may fail on it for ever): grades must be a list of
+  // { id: text, grade: one of the three }. Unknown, missing and duplicated ids are fine (her rules).
+  function judgeGradesWellFormed(grades) {
+    if (!Array.isArray(grades)) return false;
+    for (var k = 0; k < grades.length; k++) {
+      var g = grades[k];
+      if (!isPlainObject(g) || typeof g.id !== 'string' || typeof g.grade !== 'string') return false;
+      if (!Object.prototype.hasOwnProperty.call(JUDGE_CREDIT, g.grade)) return false;
+    }
+    return true;
+  }
+
+  function gradeOfCredit(c) {
+    return c === 1 ? 'same' : (c === 0.5 ? 'family' : 'unrelated');
+  }
+
+  // scoring.score_credits(credit, sim, rule) -> { score, tiebreak, pairing: [[i, j, credit, sim]], cost, assignment }
+  // The pairing maximises credit + 0.001 x closeness (scipy's solver, as for the old method), so
+  // closeness only chooses among pairings of equal credit. Counted: credit > 0. Score: soft F1/F2
+  // with the summed credit. Tiebreak: closeness summed over the counted pairs (Python 3.12's sum),
+  // or the single closest note when nothing is counted. An unknown rule throws, but only when
+  // something is counted (as hers).
+  function scoreCredits(credit, sim, rule) {
+    var n1 = credit.length;
+    var n2 = n1 ? credit[0].length : 0;
+    if (n1 === 0 || n2 === 0) return { score: 0.0, tiebreak: 0.0, pairing: [], cost: null, assignment: null };
+    var cost = [];
+    var i;
+    for (i = 0; i < n1; i++) {
+      var row = new Array(n2);
+      for (var j = 0; j < n2; j++) row[j] = -(credit[i][j] + JUDGE.closenessWeight * sim[i][j]);
+      cost.push(row);
+    }
+    var a = linearSumAssignment(cost);
+    var pairing = [];
+    for (var k = 0; k < a.rows.length; k++) pairing.push([a.rows[k], a.cols[k], credit[a.rows[k]][a.cols[k]], sim[a.rows[k]][a.cols[k]]]);
+    var counted = pairing.filter(function (p) { return p[2] > 0; });
+    var out = { score: 0.0, tiebreak: 0.0, pairing: pairing, cost: cost, assignment: a };
+    if (!counted.length) {
+      out.tiebreak = closestNote(sim);
+      return out;
+    }
+    var total = pySum(counted.map(function (p) { return p[2]; }));
+    var beta;
+    if (rule === 'soft_f1') beta = 1.0;
+    else if (rule === 'soft_f2') beta = 2.0;
+    else throw new Error('AdventScoring: unknown rule ' + rule);
+    var precision = total / n1;
+    var recall = total / n2;
+    out.score = (1 + beta * beta) * precision * recall / (beta * beta * precision + recall);
+    out.tiebreak = pySum(counted.map(function (p) { return p[3]; }));
+    return out;
+  }
+
+  // pipeline.compare_judged on a given closeness matrix: notes are the descriptors as kept, sim
+  // their closeness (rows mine), credit the judge's matrix. Pairs: every assigned pair, sorted by
+  // credit, then 4-decimal closeness, both descending, equal keys in row order.
+  function compareJudgedSim(mineNotes, theirNotes, sim, credit, rule) {
+    if (!mineNotes.length || !theirNotes.length) return { score: 0.0, closest_note: 0.0, tiebreak: 0.0, pairs: [] };
+    var sc = scoreCredits(credit, sim, rule || SETTINGS.rule);
+    var pairs = sc.pairing.map(function (p, at) {
+      return { mine: mineNotes[p[0]], theirs: theirNotes[p[1]], similarity: pyRound(p[3], 4), credit: p[2], counted: p[2] > 0, at: at };
+    });
+    pairs.sort(function (x, y) {
+      if (x.credit !== y.credit) return x.credit > y.credit ? -1 : 1;
+      if (x.similarity !== y.similarity) return x.similarity > y.similarity ? -1 : 1;
+      return x.at - y.at;
+    });
+    for (var i = 0; i < pairs.length; i++) delete pairs[i].at;
+    return { score: sc.score, closest_note: closestNote(sim), tiebreak: sc.tiebreak, pairs: pairs };
+  }
+
+  // pipeline.compare_judged(a, b): a and b are { notes, emb }; credit is the judge's matrix for
+  // (a.notes, b.notes) (judgeCredits). Nothing on either side: zeros, no pairs, no call needed.
+  function compareJudged(a, b, credit, rule) {
+    if (!a.notes.length || !b.notes.length) return { score: 0.0, closest_note: 0.0, tiebreak: 0.0, pairs: [] };
+    return compareJudgedSim(a.notes, b.notes, similarityMatrix(a.emb, b.emb), credit, rule);
+  }
+
+  // The day's tie-break key of a stored result: under the judge its tiebreak, for a result made
+  // with the old method its closest note (her `v.get("tiebreak", v["closest_note"])`).
+  function tieKey(p) {
+    return typeof p.tiebreak === 'number' ? p.tiebreak : p.closest;
+  }
+
   // ---------------------------------------------------------------- one day, as pipeline.score_entries
 
   // people: [{ name, notes, emb, freqs }] in her insertion order; official: { notes, emb } or null
   // (her OFFICIAL_SOURCES has one source). wheel: { terms, embeddings }.
+  // options.judge (function (mine, theirs) -> credit matrix) scores against the official notes
+  // with her judge (compare_judged); without it, the old method (compare).
   // Returns { vs, winner, agreement: [{ a, b, score, pairs }], rarest, rarity } like her day record.
   function scoreEntries(people, official, wheel, options) {
     var opts = options || {};
@@ -6772,11 +7403,17 @@ var AdventScoring = (function () {
     var vs = [];
     if (official) {
       for (i = 0; i < people.length; i++) {
+        if (opts.judge) {
+          var credit = people[i].notes.length && official.notes.length ? opts.judge(people[i].notes, official.notes) : null;
+          var cj = compareJudged(people[i], official, credit, rule);
+          vs.push({ name: people[i].name, score: cj.score, closest_note: cj.closest_note, tiebreak: cj.tiebreak, pairs: cj.pairs });
+          continue;
+        }
         var c = compare(people[i], official, rule);
         vs.push({ name: people[i].name, score: c.score, closest_note: c.closest_note, pairs: c.pairs });
       }
     }
-    var winner = official ? pickWinner(vs.map(function (v) { return [v.name, [v.score, v.closest_note]]; })) : null;
+    var winner = official ? pickWinner(vs.map(function (v) { return [v.name, [v.score, v.tiebreak === undefined ? v.closest_note : v.tiebreak]]; })) : null;
     var agreement = [];
     for (i = 0; i < people.length; i++) {
       for (var j = i + 1; j < people.length; j++) {
@@ -6870,24 +7507,33 @@ var AdventScoring = (function () {
   // A day's stored results -> the scoring part of the getScores answer.
   //   stored = {
   //     official: { notes: [descriptors] } | null,
-  //     people: [ { who, descriptors, score, closest, pairs: [{ mine, theirs, similarity, counted }],
+  //     people: [ { who, descriptors, score, closest, tiebreak, pairs: [{ mine, theirs, similarity, credit, counted }],
   //                 rarity: [{ note, rarity, nearest }] | null, at } ]          in roster order
   //     agreement: [ { a, b, score } ]                                          a before b in roster order
   //   }
-  // ranking follows her winner rule (score, then closest note, both to nine decimals; ties keep
-  // roster order), rarest is her day's top three (four-decimal rarity, ties keep roster order).
+  // ranking follows her winner rule (score, then the tie-break - the judge's tiebreak, or the
+  // closest note for a result made with the old method - both to nine decimals; ties keep roster
+  // order), rarest is her day's top three (four-decimal rarity, ties keep roster order). Pairs
+  // keep their stored order; credit is null and grade null for a pair made by the old method.
   function dayAnswer(stored) {
     var people = stored && stored.people ? stored.people : [];
     var scored = people.filter(function (p) { return typeof p.score === 'number'; });
-    var ranked = rankByWinnerRule(scored, function (p) { return p.score; }, function (p) { return p.closest; });
+    var ranked = rankByWinnerRule(scored, function (p) { return p.score; }, tieKey);
     var ranking = ranked.map(function (r) {
       var p = r.item;
       return {
-        who: p.who, score: p.score, closest: p.closest, descriptors: (p.descriptors || []).slice(),
-        matched: (p.pairs || []).map(function (q) { return { note: q.mine, official: q.theirs, sim: q.similarity, counted: !!q.counted }; })
+        who: p.who, score: p.score, closest: p.closest, tiebreak: typeof p.tiebreak === 'number' ? p.tiebreak : null,
+        descriptors: (p.descriptors || []).slice(),
+        matched: (p.pairs || []).map(function (q) {
+          var credit = typeof q.credit === 'number' ? q.credit : null;
+          return {
+            note: q.mine, official: q.theirs, sim: q.similarity, counted: credit === null ? !!q.counted : credit > 0,
+            credit: credit, grade: credit === null ? null : gradeOfCredit(credit)
+          };
+        })
       };
     });
-    var winner = pickWinner(scored.map(function (p) { return [p.who, [p.score, p.closest]]; }));
+    var winner = pickWinner(scored.map(function (p) { return [p.who, [p.score, tieKey(p)]]; }));
     var agreement = (stored && stored.agreement ? stored.agreement : []).map(function (x) { return { a: x.a, b: x.b, score: x.score }; });
     var best = firstMax(agreement, function (x) { return x.score; });
     var all = [];
@@ -6922,7 +7568,7 @@ var AdventScoring = (function () {
   }
 
   // The season's scoring outputs (season_report.py), from stored day results in day order:
-  //   days = [ { day, people: [{ who, score, closest, rarity: [{ note, rarity, nearest }] | null }],
+  //   days = [ { day, people: [{ who, score, closest, tiebreak, rarity: [{ note, rarity, nearest }] | null }],
   //              agreement: [{ a, b, score }] } ]
   // roster: every person, in the order that settles ties (the app's roster).
   //   standings    standings_table: everyone, days won desc, then average score desc (none = 0),
@@ -6960,7 +7606,7 @@ var AdventScoring = (function () {
       var answer = dayAnswer({ official: null, people: day.people || [], agreement: [] });
       if (answer.winner === 'tie') {
         seasonTies++;
-        var ranked = rankByWinnerRule(people, function (p) { return p.score; }, function (p) { return p.closest; });
+        var ranked = rankByWinnerRule(people, function (p) { return p.score; }, tieKey);
         for (i = 0; i < ranked.length; i++) {
           if (ranked[i].s === ranked[0].s && ranked[i].c === ranked[0].c) slot(ranked[i].item.who).ties++;
         }
@@ -7156,6 +7802,23 @@ var AdventScoring = (function () {
     embeddingKey: embeddingKey,
     ngramKey: ngramKey,
     officialMessage: officialMessage,
+    JUDGE: JUDGE,
+    JUDGE_PROMPT: JUDGE_PROMPT,
+    JUDGE_SCHEMA: JUDGE_SCHEMA,
+    pyRepr: pyRepr,
+    pyNorm: pyNorm,
+    judgeIds: judgeIds,
+    judgeMessage: judgeMessage,
+    judgeKey: judgeKey,
+    judgeRequestBody: judgeRequestBody,
+    judgeReply: judgeReply,
+    judgeCredits: judgeCredits,
+    judgeGradesWellFormed: judgeGradesWellFormed,
+    gradeOfCredit: gradeOfCredit,
+    scoreCredits: scoreCredits,
+    compareJudgedSim: compareJudgedSim,
+    compareJudged: compareJudged,
+    tieKey: tieKey,
     scoreEntries: scoreEntries,
     topRarest: topRarest,
     dayAnswer: dayAnswer,
@@ -7228,7 +7891,7 @@ if (typeof window !== 'undefined') {
 var AdventCore = (function () {
   'use strict';
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
 
   var ROSTER = [
     { id: 'ben', name: 'Ben' },
@@ -7915,6 +8578,8 @@ var AdventCore = (function () {
   //              is cut back to those days and those people before it leaves this file.
 
   var SCORE_STATUSES = { off: true, pending: true, ready: true, error: true };
+  // Caitlin's judge grades a matched pair: same (credit 1), family (credit 1/2) or unrelated (0).
+  var JUDGE_GRADES = { same: true, family: true, unrelated: true };
 
   function byRoster(list) {
     return list.slice().sort(function (a, b) { return rosterIndex(a.who) - rosterIndex(b.who); });
@@ -7978,12 +8643,18 @@ var AdventCore = (function () {
       var matched = [];
       var given2 = listOf(row.matched);
       for (var m = 0; m < given2.length; m++) {
-        if (given2[m]) matched.push({ note: str(given2[m].note), official: str(given2[m].official), sim: num(given2[m].sim), counted: given2[m].counted === true });
+        var q = given2[m];
+        if (!q) continue;
+        var credit = q.credit === 1 || q.credit === 0.5 || q.credit === 0 ? q.credit : null;
+        matched.push({
+          note: str(q.note), official: str(q.official), sim: num(q.sim), counted: q.counted === true,
+          credit: credit, grade: typeof q.grade === 'string' && JUDGE_GRADES[q.grade] ? q.grade : null
+        });
       }
       var descriptors = [];
       var given3 = listOf(row.descriptors);
       for (m = 0; m < given3.length; m++) descriptors.push(String(given3[m]));
-      out.ranking.push({ who: row.who, score: num(row.score), closest: num(row.closest), descriptors: descriptors, matched: matched });
+      out.ranking.push({ who: row.who, score: num(row.score), closest: num(row.closest), tiebreak: num(row.tiebreak), descriptors: descriptors, matched: matched });
     }
     var agreement = listOf(res.agreement);
     for (j = 0; j < agreement.length; j++) {
@@ -8634,6 +9305,11 @@ var Backend = (function () {
   var FIXED_SKIPS = { '2|ash': true, '4|kelly': true };
   var FIXED_NO_RATING = { '2|kelly': true };
   var FIXED_NO_GUESS = { '3|ash': true, '1|kelly': true };
+  // And one fixed note, so the Scores always have a tie on score settled by the tie-break: on
+  // day 3 Caitlin finds two of the four flavours as Ben does, but as near synonyms ("dark sugar"
+  // for brown sugar, "spiced plum" for plum) where Ben wrote them word for word, so the judge gives
+  // both the same credit and Ben's closer matches win.
+  var FIXED_NOTES = { '3|caitlin': 'Aroma: dark sugar.\nFlavour: spiced plum, a little cocoa.\nAcidity: gentle. Body: medium. Finish: clean.\nSweeter as it cooled.' };
 
   function skips(day, who) {
     if (day <= 5) return !!FIXED_SKIPS[day + '|' + who];
@@ -8674,6 +9350,7 @@ var Backend = (function () {
       f1: flavours[0], f2: flavours[1], f3: flavours[2],
       body: pick(BODY_WORDS, r), acid: pick(ACID_WORDS, r), finish: pick(FINISH_WORDS, r), scene: pick(SCENES, r)
     });
+    if (FIXED_NOTES[day + '|' + who]) notes = FIXED_NOTES[day + '|' + who];
     var noRating = day <= 5 ? !!FIXED_NO_RATING[day + '|' + who] : r() < 0.08;
 
     var truth = reveal.points[0];
@@ -9012,13 +9689,15 @@ var Backend = (function () {
 
   // ------------------------------------------------------------ demo: scoring (invented, no network)
   //
-  // The demo scores with Caitlin's real maths (AdventScoring) over stand-ins for the three outside
+  // The demo scores with Caitlin's real maths (AdventScoring) over stand-ins for the outside
   // services, as her own tests do: the "model" picks known flavour words out of the notes, an
   // "embedding" is the sum of a small pseudo-random vector per word (so "dark chocolate" and
-  // "milk chocolate" are alike), and an n-gram "frequency" comes from a hash. Everything is
-  // deterministic. Like the server it keeps what it has scored (in memory) and never scores a
-  // person twice. On the open day, a day where someone new has sealed answers "pending" once
-  // before it is "ready", so the waiting state can be seen.
+  // "milk chocolate" are alike), an n-gram "frequency" comes from a hash, and the flavour "judge"
+  // grades pairs from a small invented table (DEMO_JUDGE_SAME, DEMO_JUDGE_FAMILIES: same, family
+  // or unrelated). Everything is deterministic. Like the server it keeps what it has scored (in
+  // memory) and never scores a person twice, and it works in the server's two stages: on the open
+  // day, when someone new has sealed, the first getScores "extracts" and answers "pending"
+  // (detail "working", with what is already final), the next one "judges" and is "ready".
 
   var Scoring = typeof AdventScoring !== 'undefined' ? AdventScoring : root.AdventScoring;
   var DEMO_DIMS = 48;
@@ -9071,6 +9750,53 @@ var Backend = (function () {
     return out.slice(0, 8);
   }
 
+  // The demo judge's table: invented, for flavours the demo uses. Pairs listed in DEMO_JUDGE_SAME
+  // are the same flavour; two flavours in one family are family (half credit); identical text is
+  // the same flavour by her rule anyway; anything else is unrelated.
+  var DEMO_JUDGE_SAME = [
+    ['cocoa', 'dark chocolate'], ['cocoa', 'milk chocolate'], ['cocoa', 'cocoa nibs'], ['dark chocolate', 'milk chocolate'],
+    ['dark chocolate', 'cocoa nibs'], ['chocolate', 'cocoa'], ['chocolate', 'dark chocolate'], ['chocolate', 'milk chocolate'],
+    ['lemon', 'lemon zest'], ['lemon', 'lemon candy'], ['orange', 'orange zest'], ['orange', 'orange peel'],
+    ['grapefruit', 'grapefruit peel'], ['honey', 'honeycomb'], ['almond', 'toasted almond'], ['almond', 'roasted almond'],
+    ['toasted almond', 'roasted almond'], ['fig', 'dried fig'], ['brown sugar', 'dark sugar'], ['plum', 'spiced plum']
+  ];
+  var DEMO_JUDGE_FAMILIES = [
+    ['citrus', 'lemon', 'lime', 'orange', 'blood orange', 'mandarin', 'grapefruit', 'bergamot', 'lemonade', 'lemon zest', 'orange zest', 'orange peel', 'grapefruit peel', 'lemon candy'],
+    ['stone fruit', 'peach', 'white peach', 'apricot', 'plum', 'spiced plum', 'cherry', 'dried cherry'],
+    ['berry', 'strawberry', 'raspberry jam', 'blueberry', 'blackberry', 'blackcurrant', 'cranberry'],
+    ['red apple', 'green apple', 'pear', 'baked pear'],
+    ['caramel', 'toffee', 'brown sugar', 'molasses', 'maple', 'panela', 'dark sugar', 'cane sugar', 'honey', 'honeycomb', 'nougat'],
+    ['nutty', 'almond', 'toasted almond', 'roasted almond', 'walnut', 'hazelnut', 'cashew', 'peanut brittle'],
+    ['raisin', 'rum raisin', 'fig', 'dried fig', 'dried mango', 'dried cherry'],
+    ['pineapple', 'mango', 'dried mango'],
+    ['floral', 'jasmine', 'lavender', 'hibiscus'],
+    ['black tea', 'herbal tea'],
+    ['chocolate', 'cocoa', 'dark chocolate', 'milk chocolate', 'cocoa nibs']
+  ];
+
+  function demoJudgeGrade(a, b) {
+    var x = String(a).toLowerCase().replace(/^\s+|\s+$/g, '');
+    var y = String(b).toLowerCase().replace(/^\s+|\s+$/g, '');
+    if (x === y) return 'same';
+    var i;
+    for (i = 0; i < DEMO_JUDGE_SAME.length; i++) {
+      var p = DEMO_JUDGE_SAME[i];
+      if ((p[0] === x && p[1] === y) || (p[0] === y && p[1] === x)) return 'same';
+    }
+    for (i = 0; i < DEMO_JUDGE_FAMILIES.length; i++) {
+      if (DEMO_JUDGE_FAMILIES[i].indexOf(x) !== -1 && DEMO_JUDGE_FAMILIES[i].indexOf(y) !== -1) return 'family';
+    }
+    return 'unrelated';
+  }
+
+  // The stand-in judge's answer for one taster's list, read the way the server reads hers.
+  function demoJudge(mine, theirs) {
+    var ids = Scoring.judgeIds(mine, theirs);
+    var grades = [];
+    for (var k = 0; k < ids.length; k++) grades.push({ id: ids[k][0], grade: demoJudgeGrade(mine[ids[k][1]], theirs[ids[k][2]]) });
+    return Scoring.judgeCredits(mine, theirs, grades).credit;
+  }
+
   var demoWordVecs = {};
   function demoWordVector(word) {
     if (demoWordVecs[word]) return demoWordVecs[word];
@@ -9112,12 +9838,14 @@ var Backend = (function () {
     return { notes: kept, emb: kept.map(function (n) { return demoEmbed(n.toLowerCase()); }) };
   }
 
-  // What the demo "has stored": day -> { official, people: { who: { text, result } }, agreement: { 'a|b': score } }
+  // What the demo "has stored": day -> { official, extracted: { who: { text, prep } },
+  // people: { who: { text, prep, result, rarity, at } }, agreement: { 'a|b': score } }
   var demoScores = {};
-  var demoDeferred = {};
 
+  // allowPending: the open day works in the server's two stages (extract, then judge and score);
+  // any other day is scored at once.
   function demoScoreDay(day, people, reveal, allowPending) {
-    var store = demoScores[day] = demoScores[day] || { official: null, people: {}, agreement: {} };
+    var store = demoScores[day] = demoScores[day] || { official: null, extracted: {}, people: {}, agreement: {} };
     if (!store.official) store.official = demoPrepared(reveal.notes.slice());
     var missing = [];
     var i;
@@ -9126,21 +9854,29 @@ var Backend = (function () {
       if (!have || have.text !== people[i].notes) missing.push(people[i]);
     }
     var pending = false;
-    var key = day + '|' + missing.map(function (p) { return p.who; }).join(',');
-    if (missing.length && allowPending && !demoDeferred[key]) {
-      demoDeferred[key] = true;
+    // stage 1: the extractions of whoever is new
+    var toExtract = missing.filter(function (p) {
+      var x = store.extracted[p.who];
+      return !x || x.text !== p.notes;
+    });
+    for (i = 0; i < toExtract.length; i++) {
+      store.extracted[toExtract[i].who] = { text: toExtract[i].notes, prep: demoPrepared(demoExtract(toExtract[i].notes)) };
+    }
+    if (toExtract.length && allowPending) {
       pending = true;
     } else {
+      // stage 2: the judge, then the scores
       var s = Scoring.SETTINGS;
       var wheel = demoWheelData();
       for (i = 0; i < missing.length; i++) {
-        var prep = demoPrepared(demoExtract(missing[i].notes));
-        var c = Scoring.compare(prep, store.official, s.rule);
+        var prep = store.extracted[missing[i].who].prep;
+        var credit = prep.notes.length && store.official.notes.length ? demoJudge(prep.notes, store.official.notes) : null;
+        var c = Scoring.compareJudged(prep, store.official, credit, s.rule);
         var freqs = prep.notes.map(demoFrequency);
         var rs = prep.notes.length ? Scoring.rarityScores(prep.notes, prep.emb, wheel.terms, wheel.embeddings, freqs) : [];
         store.people[missing[i].who] = {
           text: missing[i].notes, prep: prep, at: new Date(Date.now()).toISOString(),
-          result: { score: c.score, closest: c.closest_note, pairs: c.pairs },
+          result: { score: c.score, closest: c.closest_note, tiebreak: c.tiebreak, pairs: c.pairs },
           rarity: rs.map(function (r) { return { note: r.note, rarity: r.rarity, nearest: r.wheel }; })
         };
       }
@@ -9153,7 +9889,7 @@ var Backend = (function () {
       scored.push({ who: people[i].who, p: p });
       stored.people.push({
         who: people[i].who, descriptors: p.prep.notes.slice(), score: p.result.score, closest: p.result.closest,
-        pairs: p.result.pairs, rarity: p.rarity, at: p.at
+        tiebreak: p.result.tiebreak, pairs: p.result.pairs, rarity: p.rarity, at: p.at
       });
     }
     for (i = 0; i < scored.length; i++) {
@@ -9170,7 +9906,10 @@ var Backend = (function () {
 
   function demoScoringSettings() {
     var s = Scoring.SETTINGS;
-    return { extractionModel: s.extractionModel, effort: s.effort, embeddingModel: s.embeddingModel, rule: s.rule, agreementRule: s.agreementRule, threshold: s.threshold };
+    return {
+      extractionModel: s.extractionModel, effort: s.effort, embeddingModel: s.embeddingModel, rule: s.rule, agreementRule: s.agreementRule, threshold: s.threshold,
+      matching: Scoring.JUDGE.matching, judgeModel: Scoring.JUDGE.model
+    };
   }
 
   var demoScoring = {
@@ -9386,7 +10125,6 @@ var Backend = (function () {
       timers = [];
       repliedOnDay = {};
       demoScores = {};
-      demoDeferred = {};
       persisted = { entries: [], messages: [] };
       storageRemove(STORAGE_KEY);
       world = null;
@@ -13647,9 +14385,24 @@ var App = (function () {
     return typeof v === 'number' && v === v ? pyFixed(v, 2) : '?';
   }
 
-  // Python's round(x, 9) is what her winner rule compares (score, then closest note).
+  // What settles equal scores: the total closeness of the credited pairs (the judge's tiebreak),
+  // or the closest single note on a result that has no tiebreak.
+  function tieKey(r) {
+    return typeof r.tiebreak === 'number' ? r.tiebreak : r.closest;
+  }
+
+  // Python's round(x, 9) is what her winner rule compares (score, then the tiebreak).
   function sameScore(a, b) {
-    return !!a && !!b && pyRound9(a.score) === pyRound9(b.score) && pyRound9(a.closest) === pyRound9(b.closest);
+    return !!a && !!b && pyRound9(a.score) === pyRound9(b.score);
+  }
+  function sameKey(a, b) {
+    return sameScore(a, b) && pyRound9(tieKey(a)) === pyRound9(tieKey(b));
+  }
+
+  // A matched pair's credit: 1 (the same flavour), 0.5 (the same family) or 0 (not a match).
+  function creditOf(m) {
+    if (m.credit === 1 || m.credit === 0.5 || m.credit === 0) return m.credit;
+    return m.counted ? 1 : 0;
   }
 
   // "1 to 6, 8 and 9": a list of day numbers, short.
@@ -13664,13 +14417,17 @@ var App = (function () {
     return joinWords(parts);
   }
 
-  // "red cherry -> cherry": one of my flavours and the roaster's it was paired with.
-  function flavourPair(mine, theirs) {
+  // "red cherry -> cherry": one of my flavours and the roaster's it was paired with. A half match
+  // (the same family, not the same flavour) carries "(1/2)" (a half sign) after the roaster's flavour, as
+  // Caitlin's reports print it.
+  function flavourPair(mine, theirs, half) {
     return [
       h('span', { class: 'fpair__mine', dir: 'auto', text: mine }),
       h('span', { class: 'fpair__arrow', 'aria-hidden': 'true' }, art.icon('arrow-right', { px: 16, mono: true })),
       h('span', { class: 'sr-only', text: ' paired with ' }),
-      h('span', { class: 'fpair__theirs', dir: 'auto', text: theirs })
+      h('span', { class: 'fpair__theirs', dir: 'auto', text: theirs }),
+      half ? h('span', { class: 'fpair__half', test: 'score-half', title: 'Half credit: the same family of flavour' },
+        h('span', { 'aria-hidden': 'true', text: '(\u00bd)' }), h('span', { class: 'sr-only', text: ' (half credit)' })) : null
     ];
   }
 
@@ -13750,7 +14507,11 @@ var App = (function () {
         if (!tired) timer = setTimeout(ask, hooks.scoresPollMs);
         // what is already on screen stays while the newcomer is worked out
         if (shown && shown.status === 'ready' && !(res.ranking && res.ranking.length > shown.ranking.length)) {
-          drawWaitingOver(shown, tired);
+          // (the count of who has sealed is the newer one: the newcomer is in it)
+          var held = {};
+          for (var k in shown) if (Object.prototype.hasOwnProperty.call(shown, k)) held[k] = shown[k];
+          if (typeof res.sealed === 'number') { held.sealed = res.sealed; held.complete = !!res.complete; }
+          drawWaitingOver(held, tired, res.detail);
           return;
         }
         draw(res, tired);
@@ -13769,8 +14530,12 @@ var App = (function () {
 
     function waiting(res, tired) {
       var detail = res && res.detail;
+      // "working" comes back once the flavour words are picked out (the first stage); the next
+      // ask is the one that weighs them against the roaster's
       var line = detail === 'busy' ? 'Another phone is comparing notes right now. Nearly there...' :
-        (detail === 'rate_limited' ? 'The flavour reader is catching its breath...' : 'Comparing notes with the roaster...');
+        (detail === 'rate_limited' ? 'The flavour reader is catching its breath...' :
+        (detail === 'working' ? 'Flavour words picked out. Now weighing them against the roaster\'s...' :
+        (detail === 'judge_failed' ? 'The flavour judge needs another moment...' : 'Comparing notes with the roaster...')));
       if (tired) {
         return h('div', { class: 'scorewait is-tired', test: 'scores-tired' },
           h('span', { class: 'scorewait__art' }, art.icon('mug', { px: 48 })),
@@ -13778,7 +14543,7 @@ var App = (function () {
             h('p', { text: 'Still comparing. It can take a little while.' }),
             ui.button('Try again', { kind: 'quiet', small: true, test: 'scores-retry', onClick: retry })));
       }
-      return h('div', { class: 'scorewait', role: 'status', test: 'scores-waiting' },
+      return h('div', { class: 'scorewait', role: 'status', test: 'scores-waiting', 'data-detail': detail || '' },
         h('span', { class: 'scorewait__art' }, art.icon('mug-steam', { px: 48, animate: !reducedMotion() })),
         h('div', { class: 'grow' },
           h('p', { text: line }),
@@ -13788,11 +14553,11 @@ var App = (function () {
     function howItWorks(settings) {
       settings = settings || {};
       var body = h('div', { class: 'scorehow__body', hidden: !howOpen, id: 'scorehow-' + day },
-        h('p', { text: 'A language model picks the flavour words out of each person\'s notes and out of the roaster\'s.' }),
-        h('p', { text: 'Each of your flavours is paired with the roaster\'s flavour nearest in meaning. A pair counts when the two are more than ' +
-          (typeof settings.threshold === 'number' ? Math.round(settings.threshold * 100) + '% ' : 'halfway ') + 'alike.' }),
-        h('p', { text: (settings.rule === 'soft_f2' ? 'The score, from 0 to 1, rewards finding the roaster\'s flavours more than it minds a few extra ones.' :
-          'The score, from 0 to 1, weighs the roaster\'s flavours you found against the extra ones you named.') + ' It is Caitlin\'s method, unchanged.' }));
+        h('p', { text: 'A language model picks the flavour words out of everyone\'s notes and the roaster\'s.' }),
+        h('p', { text: 'It then checks each of your flavours against the roaster\'s, using coffee flavour wheels: the same flavour is a full match, the same family (lemon and lime, say) a half match (\u00bd), anything else no match.' }),
+        h('p', { text: (settings.rule === 'soft_f2' || !settings.rule ? 'The score, from 0 to 1, rewards finding the roaster\'s flavours more than it minds a few extra ones.' :
+          'The score, from 0 to 1, weighs the roaster\'s flavours you found against the extra ones you named.') + ' Equal scores go to the closer matches.' }),
+        h('p', { text: 'Caitlin\'s method, as she runs it this season.' }));
       var chev = h('span', { class: 'brew__chev' + (howOpen ? ' is-open' : '') }, art.icon('arrow-right', { px: 16, mono: true }));
       var toggle = h('button', {
         class: 'scorehow__toggle', type: 'button', test: 'score-how-toggle', 'aria-expanded': howOpen ? 'true' : 'false', 'aria-controls': 'scorehow-' + day,
@@ -13811,9 +14576,8 @@ var App = (function () {
     function personRow(r, res, top, tied) {
       var isMe = r.who === who;
       var isTop = res.winner === r.who || (res.winner === 'tie' && tied);
-      var matched = r.matched || [];
-      var counted = matched.filter(function (m) { return m.counted; });
-      var faint = matched.filter(function (m) { return !m.counted; });
+      var matched = (r.matched || []).filter(Boolean);
+      var counted = matched.filter(function (m) { return creditOf(m) > 0; });   // a pair with no credit is not a match: left out
       var pairs;
       if (!matched.length) {
         pairs = h('p', { class: 'scorerow__none', test: 'score-nothing', text: (r.descriptors || []).length ? 'Nothing to pair yet.' : 'No flavour words picked out of these notes.' });
@@ -13824,8 +14588,10 @@ var App = (function () {
           h('span', { class: 'scorerow__closest' }, h('span', { class: 'scorerow__lead', text: '(closest: ' }), flavourPair(near.note, near.official), ')'));
       } else {
         pairs = h('ul', { class: 'fpairs', test: 'score-pairs' },
-          counted.map(function (m) { return h('li', { class: 'fpair' }, flavourPair(m.note, m.official)); }),
-          faint.map(function (m) { return h('li', { class: 'fpair is-faint' }, flavourPair(m.note, m.official), h('span', { class: 'sr-only', text: ' (did not count)' })); }));
+          counted.map(function (m) {
+            var half = creditOf(m) === 0.5;
+            return h('li', { class: 'fpair' + (half ? ' is-half' : ''), 'data-credit': String(creditOf(m)) }, flavourPair(m.note, m.official, half));
+          }));
       }
       var mark = null;
       if (isTop && res.winner === 'tie') {
@@ -13833,7 +14599,7 @@ var App = (function () {
       } else if (isTop) {
         mark = h('span', { class: 'scorerow__mark', test: 'score-winner', title: 'Closest today' }, art.icon('trophy', { scale: 2 }), h('span', { class: 'sr-only', text: 'closest today' }));
       }
-      return h('li', { class: 'scorerow' + (isMe ? ' is-me' : '') + (isTop ? ' is-top' : ''), test: 'score-row', 'data-who': r.who, 'data-me': isMe ? 'yes' : null },
+      return h('li', { class: 'scorerow' + (isMe ? ' is-me' : '') + (isTop ? ' is-top' : ''), test: 'score-row', 'data-who': r.who, 'data-me': isMe ? 'yes' : null, 'data-score': typeof r.score === 'number' ? String(r.score) : null },
         h('div', { class: 'scorerow__head' },
           art.face(r.who, 44),
           h('div', { class: 'scorerow__who' },
@@ -13861,7 +14627,7 @@ var App = (function () {
       var top = ranking[0] || null;
       var panel = ui.panel('How close were we?', { class: 'scores', test: 'scores', 'data-detail': res.detail || '' });
       panel.setAttribute('data-status', status);
-      panel.appendChild(h('p', { class: 'scores__intro', text: 'Scores compare the flavours each person named with the roaster\'s notes.' }));
+      panel.appendChild(h('p', { class: 'scores__intro', text: 'Each flavour you named is checked against the roaster\'s: the same flavour counts in full, one from the same family counts half.' }));
       if (status === 'pending') panel.appendChild(waiting(res, tired));
       if (ranking.length) {
         var sealedN = typeof res.sealed === 'number' ? res.sealed : ranking.length;
@@ -13870,8 +14636,16 @@ var App = (function () {
             art.icon('clock', { px: 20 }), h('span', { text: 'So far: ' + sealedN + ' of ' + (res.of || ROSTER.length) + ' sealed.' })));
         }
         if (res.winner === 'tie') panel.appendChild(h('p', { class: 'scores__tie', test: 'scores-tie-line' }, art.icon('star', { scale: 2 }), h('span', { text: 'A tie at the top!' })));
+        else if (top && res.winner === top.who && ranking[1] && sameScore(top, ranking[1])) {
+          // level on score: the closer matches settle it
+          var level = ranking.filter(function (r) { return sameScore(r, top); });
+          panel.appendChild(h('p', { class: 'scores__tiebreak', test: 'scores-tiebreak-line' },
+            art.icon('trophy', { scale: 2 }),
+            h('span', { text: joinWords(level.map(function (r) { return r.who === who ? 'You' : nameOf(r.who); })) + ' scored the same; ' +
+              (top.who === who ? 'yours' : nameOf(top.who) + '\'s') + ' were the closer matches, so the day goes to ' + (top.who === who ? 'you' : nameOf(top.who)) + '.' })));
+        }
         panel.appendChild(h('ol', { class: 'scorelist', test: 'score-list' },
-          ranking.map(function (r) { return personRow(r, res, top, sameScore(r, top)); })));
+          ranking.map(function (r) { return personRow(r, res, top, sameKey(r, top)); })));
         var extras = [];
         var rare = (res.rarest || [])[0];
         if (rare && personById(rare.who)) {
@@ -13900,12 +14674,12 @@ var App = (function () {
     }
 
     // The ranking stays; a small waiting strip says someone new is being worked out.
-    function drawWaitingOver(res, tired) {
+    function drawWaitingOver(res, tired, detail) {
       draw(res);
       shown = res;
       var panel = el.firstChild;
       var intro = panel && panel.querySelector('.scores__intro');
-      if (intro) intro.parentNode.insertBefore(waiting({ detail: null }, tired), intro.nextSibling);
+      if (intro) intro.parentNode.insertBefore(waiting({ detail: detail || null }, tired), intro.nextSibling);
       if (panel) panel.setAttribute('data-status', 'pending');
     }
 
@@ -13974,7 +14748,7 @@ var App = (function () {
       var rows = people(s.standings);
       if (!rows.length) return null;
       return ui.panel('Standings', { class: 'seasonpanel', test: 'season-standings' },
-        h('p', { class: 'hint', text: 'Days won (closest to the roaster) first, then the average score. Under each name: days tasted, and ties for the top.' }),
+        h('p', { class: 'hint', text: 'Days won first, then the average score (the roaster\'s own flavour: full marks; one from the same family: half). Under each name: days tasted, and ties.' }),
         h('ol', { class: 'board' }, rows.map(function (r, i) {
           var bits = [r.daysTasted + (r.daysTasted === 1 ? ' day' : ' days')];
           if (r.ties) bits.push(r.ties + (r.ties === 1 ? ' tie' : ' ties'));
