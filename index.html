@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Advent">
-<!--BOOT--><script>window.__BUILD="20261207-1929-d2fcb08";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
+<!--BOOT--><script>window.__BUILD="20261207-2112-00ef7e9";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
 <style>
 /* ---- css/ui.css ---- */
 /*
@@ -1518,6 +1518,7 @@ button { border-radius: 0; }
 .scorehi__k { font-size: var(--text-small); line-height: 1.2; color: var(--mocha); }
 .scorehi__v { font-size: var(--text); line-height: 1.2; overflow-wrap: anywhere; }
 .scorehi__note { color: var(--cranberry); }
+.scorehi .fpair__mine { color: var(--cranberry); }
 .scorehi__s { font-size: var(--text-small); line-height: 1.2; color: var(--mocha); }
 
 .scorehow { margin: 10px 4px 4px; }
@@ -3162,6 +3163,26 @@ if (typeof window !== 'undefined') {
     '................',
     '................'
   ]], { ticks: 3 });
+
+  // a bullseye, for the day's "Best catch"
+  icon('target', [
+    '................',
+    '......eeee......',
+    '....eeeBBeee....',
+    '...eeBBBBBBee...',
+    '..eeBBBCCBBBee..',
+    '..eBBCCCCCCBBe..',
+    '.eeBBCCBBCCBBee.',
+    '.eBBCCBBBBCCBBe.',
+    '.eBBCCBBBBCCBBe.',
+    '.eeBBCCBBCCBBee.',
+    '..eBBCCCCCCBBe..',
+    '..eeBBBCCBBBee..',
+    '...eeBBBBBBee...',
+    '....eeeBBeee....',
+    '......eeee......',
+    '................'
+  ]);
 
   // ---- advent doors, 24x28. The blank plaque is the same rectangle in all three states: put the day number over it.
   var PLAQUE = { x: 6, y: 7, w: 12, h: 7 };
@@ -7470,6 +7491,43 @@ var AdventScoring = (function () {
     return keyed.slice(0, n).map(function (k) { return k.x; });
   }
 
+  // season_report.best_catch (her "Best catch" award): the rarest note of the day that earned
+  // credit against the official notes, or null.
+  //   people = [ { who, pairs: [{ mine, theirs, credit, counted }], rarity: [{ note, rarity }] | null } ]
+  // in the order that settles ties (her d["vs"][source] order; the app's roster order).
+  // A pair is in the running when it was counted, its credit is above zero (a pair made by the old
+  // method has no credit and counts as 1, her `p.get("credit", 1.0)`), and its note has a rarity.
+  // Rarity is the day record's four-decimal value; for a note listed twice the last one stands
+  // (her dict). The rarest wins, then the higher credit; still level, the first one met stays.
+  function bestCatch(people) {
+    var best = null;
+    var list = people || [];
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (!p) continue;
+      var rar = Object.create(null);
+      var notes = p.rarity || [];
+      for (var k = 0; k < notes.length; k++) rar[String(notes[k].note)] = pyRound(notes[k].rarity, 4);
+      var pairs = p.pairs || [];
+      for (var j = 0; j < pairs.length; j++) {
+        var q = pairs[j];
+        var credit = typeof q.credit === 'number' ? q.credit : 1;
+        if (!q.counted || !(credit > 0) || !(String(q.mine) in rar)) continue;
+        var rarity = rar[String(q.mine)];
+        if (best === null || rarity > best.rarity || (rarity === best.rarity && credit > best.credit)) {
+          best = { who: p.who, note: q.mine, official: q.theirs, credit: credit, rarity: rarity };
+        }
+      }
+    }
+    return best;
+  }
+
+  // season_report._catch_text: "mine -> theirs" (her arrow is U+2192), with " (1/2)" (the half sign) for a
+  // half-credit match.
+  function catchText(c) {
+    return c.note + ' \u2192 ' + c.official + (c.credit === 0.5 ? ' (\u00bd)' : '');
+  }
+
   // Python's max(items, key=...): the first of the largest.
   function firstMax(items, valueOf) {
     var best = null;
@@ -7573,6 +7631,7 @@ var AdventScoring = (function () {
       agreement: agreement,
       mostInSync: best ? { a: best.a, b: best.b, score: best.score } : null,
       rarest: topRarest(all, SETTINGS.topRarest),
+      bestCatch: bestCatch(people),
       scoredAt: latest
     };
   }
@@ -7589,7 +7648,8 @@ var AdventScoring = (function () {
   }
 
   // The season's scoring outputs (season_report.py), from stored day results in day order:
-  //   days = [ { day, people: [{ who, score, closest, tiebreak, rarity: [{ note, rarity, nearest }] | null }],
+  //   days = [ { day, people: [{ who, score, closest, tiebreak, rarity: [{ note, rarity, nearest }] | null,
+  //                             pairs: [{ mine, theirs, credit, counted }] (only catchAwards needs them) }],
   //              agreement: [{ a, b, score }] } ]
   // roster: every person, in the order that settles ties (the app's roster).
   //   standings    standings_table: everyone, days won desc, then average score desc (none = 0),
@@ -7599,6 +7659,7 @@ var AdventScoring = (function () {
   //   adventurous  mean stored (4-decimal) rarity per person with notes, desc, then roster order
   //   rarestNotes  (rarity, note, who, day, nearest) sorted descending as whole tuples, first 10
   //   twins        pair_agreement: mean agreement per pair, desc, ties in order of first appearance
+  //   catchAwards  share_text's Best-catch tally: days each person had the best catch, most first
   function season(days, roster) {
     var order = (roster || []).slice();
     var byWho = {};
@@ -7615,6 +7676,8 @@ var AdventScoring = (function () {
     var notes = [];
     var seasonTies = 0;
     var counted = [];
+    var catches = [];
+    var catchAt = {};
     for (var d = 0; d < days.length; d++) {
       var day = days[d];
       var people = (day.people || []).filter(function (p) { return typeof p.score === 'number'; });
@@ -7635,6 +7698,14 @@ var AdventScoring = (function () {
         slot(answer.winner).wins++;
       }
       if (answer.rarest.length) slot(answer.rarest[0].who).awards++;
+      if (answer.bestCatch) {
+        var cw = answer.bestCatch.who;
+        if (!Object.prototype.hasOwnProperty.call(catchAt, cw)) {
+          catchAt[cw] = catches.length;
+          catches.push({ who: cw, count: 0 });
+        }
+        catches[catchAt[cw]].count++;
+      }
       for (i = 0; i < (day.people || []).length; i++) {
         var p = day.people[i];
         var list = p.rarity || [];
@@ -7681,9 +7752,11 @@ var AdventScoring = (function () {
     });
     var twins = stableBy(pairs.map(function (q) { return { a: q.a, b: q.b, avg: mean(q.scores), days: q.scores.length }; }),
       function (p, q) { return desc(p.avg, q.avg); });
+    // share_text's "Best-catch awards": only people with one, most first, level in order of first catch
+    var catchAwards = stableBy(catches, function (a, b) { return b.count - a.count; });
     return {
       days: counted, ties: seasonTies, standings: standings, rareAwards: rareAwards, adventurous: adventurous,
-      rarestNotes: rarestNotes, twins: twins, mostInSync: twins.length ? twins[0] : null
+      rarestNotes: rarestNotes, twins: twins, mostInSync: twins.length ? twins[0] : null, catchAwards: catchAwards
     };
   }
 
@@ -7842,6 +7915,8 @@ var AdventScoring = (function () {
     tieKey: tieKey,
     scoreEntries: scoreEntries,
     topRarest: topRarest,
+    bestCatch: bestCatch,
+    catchText: catchText,
     dayAnswer: dayAnswer,
     season: season,
     ratings: ratings,
@@ -8643,7 +8718,7 @@ var AdventCore = (function () {
     var out = {
       day: day, status: 'off', detail: 'not_available', sealed: sealed.length, of: ROSTER.length,
       complete: sealed.length === ROSTER.length, settings: host && host.settings ? host.settings : null,
-      official: null, ranking: [], winner: null, agreement: [], mostInSync: null, rarest: [], scoredAt: null
+      official: null, ranking: [], winner: null, agreement: [], mostInSync: null, rarest: [], bestCatch: null, scoredAt: null
     };
     if (!host || typeof host.day !== 'function') return out;
     var res = host.day({ day: day, people: people, reveal: publicReveal(ctx.official, day) }) || {};
@@ -8688,6 +8763,11 @@ var AdventCore = (function () {
     for (j = 0; j < rarest.length; j++) {
       if (rarest[j] && isAllowedId(allowed, rarest[j].who)) out.rarest.push({ note: str(rarest[j].note), who: rarest[j].who, rarity: num(rarest[j].rarity), nearest: str(rarest[j].nearest) });
     }
+    // her "Best catch": the rarest note of the day that earned credit, from someone who has sealed
+    var bc = res.bestCatch;
+    if (bc && typeof bc === 'object' && isAllowedId(allowed, bc.who) && (bc.credit === 1 || bc.credit === 0.5)) {
+      out.bestCatch = { who: bc.who, note: str(bc.note), official: str(bc.official), credit: bc.credit, rarity: num(bc.rarity) };
+    }
     out.winner = res.winner === 'tie' || isAllowedId(allowed, res.winner) ? res.winner : null;
     out.scoredAt = typeof res.scoredAt === 'string' ? res.scoredAt : null;
     return out;
@@ -8718,7 +8798,7 @@ var AdventCore = (function () {
     var host = ctx.scoring;
     var out = {
       status: 'off', detail: 'not_available', days: [], ties: 0, standings: [], rareAwards: [], adventurous: [],
-      rarestNotes: [], twins: [], mostInSync: null,
+      rarestNotes: [], twins: [], mostInSync: null, catchAwards: [],
       ratings: { days: [], rows: [], avgByDay: {}, favorites: [], mostDivisive: null },
       map: []
     };
@@ -8771,6 +8851,13 @@ var AdventCore = (function () {
       }
     }
     out.mostInSync = out.twins.length ? out.twins[0] : null;
+    // her Best-catch tally: how many days each person had the best catch (names and counts only)
+    var catches = listOf(res.catchAwards);
+    for (i = 0; i < catches.length; i++) {
+      if (catches[i] && rosterIndex(catches[i].who) !== -1 && typeof catches[i].count === 'number' && catches[i].count > 0) {
+        out.catchAwards.push({ who: catches[i].who, count: catches[i].count });
+      }
+    }
     return out;
   }
 
@@ -9985,7 +10072,7 @@ var Backend = (function () {
       return {
         status: 'ready', detail: null, days: s.days, ties: s.ties, standings: s.standings, rareAwards: s.rareAwards,
         adventurous: s.adventurous, rarestNotes: s.rarestNotes, twins: s.twins, mostInSync: s.mostInSync,
-        ratings: ratings, map: map
+        catchAwards: s.catchAwards, ratings: ratings, map: map
       };
     }
   };
@@ -14677,6 +14764,16 @@ var App = (function () {
               h('div', { class: 'scorehi__v' }, h('span', { class: 'scorehi__note', dir: 'auto', text: rare.note }), ', from ' + (rare.who === who ? 'you' : nameOf(rare.who))),
               rare.nearest ? h('div', { class: 'scorehi__s', text: 'nearest on the flavour wheel: ' + String(rare.nearest).toLowerCase() }) : null)));
         }
+        // her "Best catch": the rarest note that earned credit against the roaster's notes
+        var caught = res.bestCatch;
+        if (caught && personById(caught.who)) {
+          extras.push(h('div', { class: 'scorehi', test: 'score-catch', 'data-who': caught.who },
+            h('span', { class: 'scorehi__art' }, art.icon('target', { scale: 2 })),
+            h('div', { class: 'grow' },
+              h('div', { class: 'scorehi__k', text: 'Best catch' }),
+              h('div', { class: 'scorehi__v fpair' }, flavourPair(caught.note, caught.official, caught.credit === 0.5)),
+              h('div', { class: 'scorehi__s', text: (caught.who === who ? 'Yours' : nameOf(caught.who) + '\'s') + ' was the rarest note that matched the roaster\'s.' }))));
+        }
         var sync = res.mostInSync;
         if (sync && personById(sync.a) && personById(sync.b) && sync.score > 0) {
           extras.push(h('div', { class: 'scorehi', test: 'score-sync' },
@@ -14796,13 +14893,22 @@ var App = (function () {
       var awards = people(s.rareAwards).filter(function (r) { return r.count > 0; });
       var adv = people(s.adventurous)[0] || null;
       var notes = people(s.rarestNotes);
-      if (!awards.length && !adv && !notes.length) return null;
+      var catches = people(s.catchAwards).filter(function (r) { return r.count > 0; });
+      if (!awards.length && !adv && !notes.length && !catches.length) return null;
       var panel = ui.panel('Rare notes', { class: 'seasonpanel', test: 'season-rare' },
         h('p', { class: 'hint', text: 'Rarity mixes how far a flavour sits from the usual flavour wheel with how seldom the words turn up in print.' }));
       if (awards.length) {
         panel.appendChild(h('div', { class: 'seasonsub' },
           h('div', { class: 'seasonsub__k', text: 'Rarest note of the day, most often' }),
           h('ul', { class: 'awards' }, awards.map(function (r) {
+            return h('li', { class: 'award' + (r.who === who ? ' is-me' : ''), 'data-who': r.who },
+              art.face(r.who, 28), h('span', { text: nameOf(r.who) }), h('span', { class: 'badge badge--quiet', text: String(r.count) }));
+          }))));
+      }
+      if (catches.length) {
+        panel.appendChild(h('div', { class: 'seasonsub' },
+          h('div', { class: 'seasonsub__k', text: 'Best catch of the day, most often' }),
+          h('ul', { class: 'awards', test: 'season-catches' }, catches.map(function (r) {
             return h('li', { class: 'award' + (r.who === who ? ' is-me' : ''), 'data-who': r.who },
               art.face(r.who, 28), h('span', { text: nameOf(r.who) }), h('span', { class: 'badge badge--quiet', text: String(r.count) }));
           }))));
