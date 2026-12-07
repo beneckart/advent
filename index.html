@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Advent">
-<!--BOOT--><script>window.__BUILD="20261203-2103-ec02412";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
+<!--BOOT--><script>window.__BUILD="20261207-1929-d2fcb08";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
 <style>
 /* ---- css/ui.css ---- */
 /*
@@ -6796,7 +6796,7 @@ var AdventScoring = (function () {
   };
   var JUDGE_CREDIT = { same: 1.0, family: 0.5, unrelated: 0.0 };
 
-  // judge.RUBRIC, byte for byte (7,827 characters, sha256 da0c43e5...0360): the grading rules,
+  // judge.RUBRIC, byte for byte (9,607 characters, sha256 c6eb98ac...4070; her e61116e): the grading rules,
   // then her flavour-wheel file as json.dumps(WHEEL, indent=1). The same text as
   // test/fixtures/scoring/judge-system-prompt.txt, which the tests compare it with. Changing one
   // byte changes every cache key, and so every grading of record.
@@ -6807,16 +6807,19 @@ var AdventScoring = (function () {
     "\n" +
     "GRADES\n" +
     "- same (full credit): the same wheel entry. A synonym, or the entry plus a qualifier that is not\n" +
-    "  its own entry. Examples: red cherry / cherry, raw honey / honey, lime zest / lime,\n" +
+    "  its own entry. Examples: red cherry / cherry, tart cherry / cherry, sour cherry / cherry,\n" +
+    "  grilled peach / peach, baked apple / apple, dried apricot / apricot, raw honey / honey,\n" +
+    "  lime zest / lime,\n" +
     "  rosewater / rose, cocoa / chocolate, cocoa / dark chocolate, tart / sour.\n" +
     "- family (half credit): two different entries in the same innermost wheel group; or a group name\n" +
     "  and one of its entries; or a sour word and a tart fruit. Examples: raspberry / strawberry,\n" +
     "  peach / plum, pineapple / mango, walnut / almond, black tea / green tea, cherry / black cherry,\n" +
-    "  orange / blood orange, fruity / cherry, nutty / hazelnut, tart / lemon, citric acid / malic acid,\n" +
-    "  hot chocolate / dark chocolate.\n" +
+    "  orange / blood orange, berries / raspberry, stone fruit / peach, dried stone fruit / apricot,\n" +
+    "  nutty / hazelnut, tart / lemon, citric acid / malic acid, hot chocolate / dark chocolate.\n" +
     "- unrelated (no credit): different groups, pairs that only share a word, and texture words.\n" +
     "  Examples: cherry tomato / cherry, brown spice / brown sugar, chocolate / vanilla,\n" +
-    "  raspberry / cherry (Berry vs Stone Fruit), pineapple / strawberry, juicy / peach.\n" +
+    "  raspberry / cherry (Berry vs Stone Fruit), pineapple / strawberry, juicy / peach,\n" +
+    "  fruity / cherry, sweet fruit / berries, Earl Grey tea / chamomile.\n" +
     "\n" +
     "RULES\n" +
     "- Groups come from the Counter Culture wheel (\"groups\" in the JSON). Fruit is the only group with\n" +
@@ -6824,7 +6827,12 @@ var AdventScoring = (function () {
     "  two fruits are family only if they share a subgroup. The other groups have no subgroups.\n" +
     "- For terms Counter Culture lacks, use the SCA wheel additions (\"sca_additions\"). When both wheels\n" +
     "  have a term, Counter Culture's group wins (black tea is Vegetal, Earthy, Herb).\n" +
-    "- General vs specific is family, not same: fruity / cherry, nutty / hazelnut, stone fruit / peach.\n" +
+    "- A wheel group or subgroup name vs one of its entries is family, not same: nutty / hazelnut,\n" +
+    "  stone fruit / peach, berries / raspberry, citrus / lemon.\n" +
+    "- VAGUE FRUIT: a fruit word that names no subgroup or fruit (fruit, fruity, fruit bomb, sweet\n" +
+    "  fruit, acidic fruit, bright fruit, fruit-forward) is same as another vague fruit word and\n" +
+    "  unrelated to everything else, including a fruit subgroup (berries, stone fruit, citrus) and any\n" +
+    "  specific fruit. The same goes for floral / flowery vs a specific flower: unrelated.\n" +
     "- Two separate wheel entries are family even if they share a word: cherry / black cherry,\n" +
     "  orange / blood orange. A qualifier that is not its own entry (red cherry, ripe peach,\n" +
     "  juicy peach) is still the same flavor as the entry.\n" +
@@ -6835,10 +6843,23 @@ var AdventScoring = (function () {
     "  a plain chocolate word. White chocolate is family with the others, not same.\n" +
     "- Terms on neither wheel go in the group they obviously belong to: cranberry is a Berry, oolong\n" +
     "  sits with the teas in Vegetal, Earthy, Herb.\n" +
-    "- Acidity words are flavors (the Sour group). Sour, tart, acidic and bright acidity are synonyms\n" +
-    "  (same). A named acid vs a general sour word is family, as are two different acids. A sour word\n" +
-    "  vs a tart fruit is family: any Citrus, green apple, currant, cranberry, sour cherry, tamarind,\n" +
-    "  passion fruit, kiwi, pomegranate, rhubarb, or another clearly tart fruit.\n" +
+    "- TEAS: only drinks made from the tea plant are teas: black, green, white and oolong tea, Earl\n" +
+    "  Grey, chai, matcha. Two of these are family. An herbal \"tea\" is graded as the plant it is made\n" +
+    "  from, not as a tea: chamomile, hibiscus and lavender are Floral, rooibos and mint are herbs.\n" +
+    "  So Earl Grey tea / chamomile and black tea / hibiscus tea are unrelated.\n" +
+    "- Acidity words are flavors (the Sour group). An acidity word is sour, tart, acidic, bright\n" +
+    "  acidity, or a named acid (citric, malic, acetic...), alone or with a qualifier (\"sour acidity\",\n" +
+    "  \"bright tart finish\"). Sour, tart, acidic and bright acidity are synonyms (same). A named acid vs\n" +
+    "  a general acidity word is family, as are two different acids. An acidity word vs a tart fruit is\n" +
+    "  family: any Citrus, green apple, currant, cranberry, sour cherry, tamarind, passion fruit, kiwi,\n" +
+    "  pomegranate, rhubarb, rose hip, or another clearly tart fruit.\n" +
+    "- A food or off-flavor with \"sour\" or \"tart\" in its name is not an acidity word. Grade it as that\n" +
+    "  food: sour milk and sour cream are dairy, sourdough is bread, sour beer is fermented, tart crust\n" +
+    "  is pastry. Sour or tart cherry is still cherry (same).\n" +
+    "- A taste or cooking word on a fruit (tart, sweet, ripe, grilled, roasted, baked, stewed,\n" +
+    "  poached, caramelized, dried) is a qualifier: grilled peach / peach and dried apricot / apricot\n" +
+    "  are same. A dried subgroup name vs a fresh fruit in it is family: dried stone fruit / apricot,\n" +
+    "  dried berries / blueberry.\n" +
     "- Textures never match anything: juicy, silky, syrupy, round, crisp, smooth, creamy body,\n" +
     "  mouthfeel words. Judge from the phrase: \"cream\" is a Sweet & Sugary flavor, \"creamy body\" is a\n" +
     "  texture. A phrase mixing a texture and a flavor (\"crisp apple\") is graded on its flavor part.\n" +
