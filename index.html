@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Advent">
-<!--BOOT--><script>window.__BUILD="20261207-2112-00ef7e9";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
+<!--BOOT--><script>window.__BUILD="20261217-2234-ba6da25";</script><script>window.__API_URL="https://script.google.com/macros/s/AKfycbxMSO5-YBwxaVvqrnqLf1_yx9kwmzX-N901QENp-miAFuDBBsZmQMeBe152B4a3Vuf1/exec";</script>
 <style>
 /* ---- css/ui.css ---- */
 /*
@@ -876,6 +876,52 @@ button { border-radius: 0; }
 .lightstrip.lights { height: 24px; margin-bottom: -16px; }
 .sprite-snow, .sprite-stroll { pointer-events: none; }
 
+/* The last week. Change the light on the bare boards, keeping even their
+   brightest grain darker than an ordinary seam. The cards keep their paper. */
+.is-solstice .app {
+  --sky-board: #10132c;
+  --sky-seam: #090c20;
+  --sky-grain: #141631;
+  background-color: var(--sky-board);
+  --joint: linear-gradient(var(--sky-seam) 28px, transparent 28px);
+  --grain: linear-gradient(var(--sky-grain) 4px, transparent 4px);
+  background-image:
+    linear-gradient(transparent 28px, var(--sky-seam) 28px),
+    var(--joint), var(--joint), var(--joint), var(--joint), var(--joint), var(--joint),
+    var(--grain), var(--grain), var(--grain), var(--grain);
+  background-repeat: repeat-y;
+  background-size: 100% 32px, 4px 64px, 4px 64px, 4px 64px, 4px 64px, 4px 64px, 4px 64px,
+    20px 64px, 16px 64px, 20px 64px, 16px 64px;
+  background-position: 0 0, 40px 0, 104px 32px, 168px 0, 232px 32px, 296px 0, 360px 32px,
+    16px 8px, 80px 48px, 252px 36px, 340px 16px;
+}
+.is-solstice .topbar { background: #202449; box-shadow: inset 0 -4px #343565, 0 4px #090c20; }
+.is-solstice .lightstrip { background-color: #141631; }
+.is-solstice .calscene { border-color: #393f77; }
+.is-solstice .coffee__band {
+  background-color: #252856;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffdf84' d='M6 0h2v4h4v2H8v4H6V6H2V4h4z'/%3E%3Cpath fill='%23fff8ea' d='M6 4h2v2H6zm22 2h2v2h-2z'/%3E%3Cpath fill='%238fa3ad' d='M18 8h2v2h-2zm20-6h2v2h-2z'/%3E%3C/svg%3E");
+  background-size: 48px 12px;
+}
+
+.is-snow-day .topbar { background: #153341; box-shadow: inset 0 -4px #265062, 0 4px #10202d; }
+.is-snow-day .lightstrip { background-color: #193746; }
+.is-snow-day .calscene { border-color: #6099bc; }
+.is-snow-day .hero::before, .is-snow-day .door--sprite::after, .is-snow-day .coffee__band {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 2px;
+  right: 2px;
+  height: 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%23a3d9ed' d='M0 4h84v4H66v2H54V8H42v4h-4v-2H20v4h-4v-4h-6V8H0z'/%3E%3Cpath fill='%23f6fcff' d='M0 4h6V2h8V0h14v2h6v2h14V2h10v2h6V2h12v2h8v2H60v2H46V6H26v2H12V6H0z'/%3E%3C/svg%3E");
+  background-size: 84px 14px;
+  pointer-events: none;
+}
+.is-snow-day .doorcell:nth-child(3n) .door--sprite::after { background-position-x: -28px; }
+.is-snow-day .doorcell:nth-child(3n + 2) .door--sprite::after { transform: scaleX(-1); }
+.is-snow-day .coffee__band { inset: 0 0 auto; height: 12px; background-color: #265062; }
+
 /* ------------------------------------------------------------------ 14 screens */
 
 /* ---- who are you? ---- */
@@ -1077,11 +1123,16 @@ button { border-radius: 0; }
 .door--css.is-locked::after { background: #8d9bb5; box-shadow: 0 0 0 2px var(--night); }
 .door--css.is-locked .door__num { background: #53658c; color: var(--foam); box-shadow: 0 0 0 2px var(--night); }
 
-/* the floor under the doors: a little tree, a present, and a cat pottering about */
+/* Only the leap can rise out of the floor. Its canvas takes no space or taps. */
+.calfloor {
+  position: relative;
+  margin: 0 -12px -24px;
+  height: 60px;
+  pointer-events: none;
+}
 .calscene {
   position: relative;
-  height: 60px;
-  margin: 0 -12px -24px;
+  height: 100%;
   border-bottom: var(--px) solid var(--roast);
   background-image: linear-gradient(var(--wood-seam), var(--wood-seam));
   background-size: 100% var(--px);
@@ -1090,9 +1141,33 @@ button { border-radius: 0; }
   overflow: hidden;
   pointer-events: none;
 }
-.calscene__tree, .calscene__gift { position: absolute; bottom: 0; line-height: 0; }
+.calscene__tree, .calscene__gift, .calscene__parcel { position: absolute; bottom: 0; line-height: 0; }
+.calscene__sky { position: absolute; right: 0; bottom: 0; pointer-events: none; }
 .calscene__tree { left: 20px; }
-.calscene__gift { left: 72px; }
+.calscene__gift { left: 72px; z-index: 2; }
+.calscene__parcel > canvas { display: block; pointer-events: none; }
+button.calscene__parcel {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
+button.calscene__parcel:focus-visible { outline-offset: calc(var(--px) * -1); }
+.calscene .catpet { z-index: 4; }
+/* Keep the original canvas through day 17. With the pile, give both
+   cats the full 40px of art plus their 4px of touch padding. */
+.calfloor--pile .catpet { box-sizing: content-box; }
+.calscene__jump {
+  position: absolute;
+  left: 0;
+  bottom: var(--px);
+  z-index: 5;
+  max-width: 100%;
+  pointer-events: none;
+}
 
 /* ---- day ---- */
 
@@ -1135,7 +1210,7 @@ button { border-radius: 0; }
 .sealedby { display: flex; flex-direction: column; gap: 10px; }
 /* Six in a row. Each column is as wide as its face or its name, whichever is wider, and the
    room left over is shared out between the columns. Equal columns let two long names side by
-   side (Steven, Shervin) spill into each other on a narrow phone; these cannot. */
+   side (Shervin, Caitlin) spill into each other on a narrow phone; these cannot. */
 .sealedby__faces { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 10px 6px; }
 .sealedby__who { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; font-size: var(--text-small); line-height: 1.1; color: var(--latte); text-align: center; }
 .sealedby__who .face { --px: 2px; }
@@ -1833,9 +1908,11 @@ html.is-still *, html.is-still *::before, html.is-still *::after {
  * google.script.run is used, whatever API_URL says).
  */
 var Config = {
+  // The display name for steven differs from 29-core.js on purpose. The server
+  // needs the original name to find his sheet tab and label his export rows.
   ROSTER: [
     { id: 'ben', name: 'Ben' },
-    { id: 'steven', name: 'Steven' },
+    { id: 'steven', name: 'Dad' },
     { id: 'shervin', name: 'Shervin' },
     { id: 'caitlin', name: 'Caitlin' },
     { id: 'ash', name: 'Ash' },
@@ -1901,7 +1978,8 @@ if (typeof window !== 'undefined') {
        id: ben, steven, shervin, caitlin, ash, kelly
        pose 'activity'  32x32 bust doing their coffee ritual (a 6 to 8 step loop, plus a blink every 3 to 6 s)
             'idle'      32x32, the ritual's first step held still, blinking now and then
-            'face'      22x22 head for chat chips and map pins, always still
+            'face'      22x22 head for chat chips and map pins, still by default
+       eggs: true adds canvas.hat(on) and, on a face, canvas.tell(done) for a single short move
    Sprites.icon(name, { scale = 3, animate = false }) -> canvas     16x16; beans 12x12; doors 24x28 (see Sprites.icons)
        mug-steam, mug-heart, door-open, light-bulb and sparkle have frames: pass animate: true to play them.
        The three doors (door, door-open, door-locked) share one blank plaque, Sprites.plaque = { x, y, w, h } in
@@ -1914,8 +1992,11 @@ if (typeof window !== 'undefined') {
    Sprites.strip('lights' | 'counter', widthPx, { scale = 3, lights = true }) -> canvas
        a twinkling string of lights (7 px tall), or a wooden bar counter with lights along its front (12 px tall)
    Sprites.snow(el, { scale = 3, count })   -> { el, stop() }   a light drift of snow inside el (for dark areas)
-   Sprites.stroll(el, which, { scale = 3, tappable }) -> { el, stop(), react(), reactions(), reacting(), calm() }
-       a cat that potters along the bottom edge of el
+   Sprites.stroll(el, which, { scale = 3, tappable, track }) -> { el, stop(), state(), react(), reactions(), reacting(), calm() }
+       a cat that potters along the bottom edge of el. Optional track(room) gives min and max left in CSS
+       pixels and canSit(middle). state() gives which, x and mode.
+   Sprites.parcel(number, open) -> { el, left, bottom, depth }   a present on the calendar floor
+   Sprites.jump(which, land, { done, frame }) -> canvas         one leap to a seat at left = land CSS pixels
    Sprites.draw(ctx, name, x, y, { scale, pose, frame })        paint one frame into another canvas
    Sprites.dataURL(name, { scale, pose, frame })                one frame as a PNG data URL
    Sprites.PALETTE (name -> hex), Sprites.people, Sprites.cats, Sprites.icons, Sprites.strips, Sprites.stopAll()
@@ -2287,7 +2368,7 @@ if (typeof window !== 'undefined') {
   var BODY_SLIDES = { shervin: 1, kelly: 1 };
   var PEOPLE = ['ben', 'steven', 'shervin', 'caitlin', 'ash', 'kelly'];
 
-  var FIG = {};
+  var FIG = {}, FACE_AT = {};
   PEOPLE.forEach(function (id) {
     var g = put(blank(32, 32), BODY_SLIDES[id] ? SLIDE[id] : 0, 20, BODY[id]);
     FIG[id] = lay(g, SLIDE[id], 0, HEAD[id]);
@@ -2307,6 +2388,7 @@ if (typeof window !== 'undefined') {
   }
   // o: { frames, seq, shut: [top, bottom] eyelid rows, noBlink, face: [x, y] of the 22x22 head crop }
   function person(id, o) {
+    FACE_AT[id] = o.face;
     def(id, { frames: o.frames, seq: o.seq, blink: eyePatch(id, o.shut[0], o.shut[1]), noBlink: o.noBlink || {} });
     def(id + ':idle', { frames: [o.frames[0]], blink: S[id].blink });
     def(id + ':face', { frames: [crop(FIG[id], o.face[0], o.face[1], 22, 22)] });
@@ -2476,6 +2558,154 @@ if (typeof window !== 'undefined') {
       shut: ['33', '55'], noBlink: { 3: 1, 4: 1 }, face: [9, 0]
     });
   })();
+
+  /* ---- Last-week portraits. These are patches in the 22x22 crop, separate
+     from the sprite table. A hat replaces just the crown of the hair so it
+     also fits inside a chip with no headroom. Leave the fringe showing. */
+  var TRIM = {
+    R: '#db4142', H: '#ff7960', P: '#fa6476', T: '#cd3655', O: '#ee6662',
+    I: '#f6fcff', i: '#a3d9ed', j: '#6099bc', U: '#ffdf84', Y: '#fff2ba',
+    V: '#756fb4', N: '#141833', M: '#393f77', A: '#5c6099', q: '#153948'
+  };
+  var HAT = [
+    '.........eeeeee.......',
+    '.......eeHHRRRRee.....',
+    '.....eeHHRRRRRbbRe....',
+    '....eHHRRRRRRbbBbRe...',
+    '...eHRRRReeeeeeeBbRe..',
+    '__eReeeeeFFFFFFFeeBe__',
+    '__eeFFFFFFFFFCCCeeee__',
+    '__eFFCC_________eeFFe_',
+    '___eee__________eFFFse',
+    '________________eFFsse',
+    '_________________esse_',
+    '__________________ee__'
+  ];
+  var hatCache = {};
+
+  // A few pixels of hair stick out above the hat. Cache their cut-out
+  // with the hat so a blink or a sip costs just two more blits.
+  function hatArt(side) {
+    if (hatCache[side]) return hatCache[side];
+    var rows = side === 'left' ? mirror(HAT) : HAT;
+    function layer(grid) {
+      var c = document.createElement('canvas');
+      c.width = rows[0].length;
+      c.height = rows.length;
+      stitch(c.getContext('2d'), 0, 0, grid);
+      return c;
+    }
+    return hatCache[side] = {
+      cut: layer(rows.map(function (row) { return row.replace(/[^.]/g, '_').replace(/\./g, 'e'); })),
+      cap: layer(rows)
+    };
+  }
+
+  // All tell timing. Each step is [ticks at 8 fps, x, y, rows]. A bare
+  // tick count returns to the resting face between two beats. Leave at
+  // least six ticks in all, as the first may be part way through.
+  var TELLS = {
+    firstMs: [6000, 100000], gapMs: [20000, 140000],
+    ben: [
+      [3, 7, 11, ['eeFF_eeFF', 'eeFF_eeFF']],
+      [1],
+      [4, 7, 11, ['FFee_FFee', 'FFee_FFee']]
+    ],
+    steven: [
+      [1, 9, 15, ['errre', '_bbb_']],
+      [1, 9, 15, ['eTTTe', 'bPHPb', '_bbb_']],
+      [4, 9, 15, ['eTTTe', 'bPTPb', 'bHPPb', '_bbb_']],
+      [1, 9, 15, ['eTTTe', 'bPHPb', '_bbb_']]
+    ],
+    shervin: [
+      [1, 11, 11, ['_33_', '_ee_']],
+      [4, 11, 9, ['_kkk', '3333', '_ee3', 'e33e']],
+      [1, 11, 11, ['_33_', '_ee_']]
+    ],
+    caitlin: [
+      [2, 7, 11, ['_11___11_', 'ree___eer']],
+      [2],
+      [2, 7, 11, ['_11___11_', 'ree___eer']]
+    ],
+    ash: [
+      [2, 7, 13, ['oOO___OOo']],
+      [2, 6, 13, ['oOOO___OOOo', '_oo_____oo_']],
+      [3, 6, 13, ['OTTO___OTTO', 'oOO_____OOo']],
+      [2, 6, 13, ['oOOO___OOOo', '_oo_____oo_']],
+      [2, 7, 13, ['oOO___OOo']]
+    ],
+    kelly: [
+      [2, 7, 8, ['mmm___mmm', '333___333']],
+      [2],
+      [3, 7, 7, ['_mm___mm_', 'm33___33m', '333___333']],
+      [1, 7, 8, ['mmm___mmm', '333___333']]
+    ]
+  };
+
+  function stitch(ctx, x, y, rows) {
+    for (var j = 0; j < rows.length; j++) {
+      for (var i = 0; i < rows[j].length; i++) {
+        var ch = rows[j].charAt(i);
+        if (ch === '.') ctx.clearRect(x + i, y + j, 1, 1);
+        else if (ch !== '_') {
+          ctx.fillStyle = TRIM[ch] || K[ch];
+          ctx.fillRect(x + i, y + j, 1, 1);
+        }
+      }
+    }
+  }
+
+  function portrait(c, a, id, face) {
+    var at = face ? [0, 0] : FACE_AT[id];
+    var side = id === 'steven' || id === 'shervin' || id === 'ash' ? 'left' : 'right';
+    var wearing = false, steps = TELLS[id], index = -1, left, done;
+    a.detail = function () {
+      if (wearing) {
+        var hat = hatArt(side);
+        a.ctx.globalCompositeOperation = 'destination-out';
+        a.ctx.drawImage(hat.cut, at[0], at[1]);
+        a.ctx.globalCompositeOperation = 'source-over';
+        a.ctx.drawImage(hat.cap, at[0], at[1]);
+      }
+      var st = steps[index];
+      if (st && st[3]) stitch(a.ctx, st[1], st[2], st[3]);
+    };
+    c.hat = function (on) {
+      if (wearing === on) return;
+      wearing = on;
+      paint(a);
+    };
+    if (!face) return;
+
+    // A face has no loop of its own. Borrow the shared timer only while
+    // the move plays, giving it back right away even on a poll redraw.
+    function show(i) {
+      index = i;
+      left = steps[i][0];
+      paint(a);
+    }
+    c.stop = a.gone = function () {
+      if (index < 0) return;
+      index = -1;
+      withdraw(a);
+      paint(a);
+      var callback = done;
+      done = null;
+      if (callback) callback();
+    };
+    a.step = function () {
+      if (--left > 0) return;
+      if (index + 1 < steps.length) show(index + 1);
+      else c.stop();
+    };
+    c.tell = function (callback) {
+      if (index >= 0 || still() || document.hidden || !attached(c)) return false;
+      done = callback;
+      show(0);
+      enrol(a);
+      return true;
+    };
+  }
 
   /* ================================================================== ICONS */
   // 16x16 unless noted. Dark espresso outline, two or three flat tones, so they sit on cream, gold or dark buttons.
@@ -3737,6 +3967,14 @@ if (typeof window !== 'undefined') {
     if (!a.on) { a.on = true; live.push(a); }
     if (!timer) timer = setInterval(tick, TICK);
   }
+  // A short-lived effect can finish or be cancelled even while the clock
+  // is paused. Release its canvas without waiting for another visible tick.
+  function withdraw(a) {
+    if (!a.on) return;
+    a.on = false;
+    live.splice(live.indexOf(a), 1);
+    if (!live.length && timer) { clearInterval(timer); timer = null; }
+  }
 
   // one sprite frame as a 1:1 offscreen canvas (cached)
   function bmp(sp, fi, blink) {
@@ -3769,6 +4007,7 @@ if (typeof window !== 'undefined') {
     ctx.clearRect(0, 0, sp.w, sp.h);
     if (a.flip) ctx.setTransform(-1, 0, 0, 1, sp.w, 0);
     ctx.drawImage(bmp(sp, fi, a.blink > 0 && !(sp.noBlink && sp.noBlink[fi])), 0, 0);
+    if (a.detail) a.detail();
   }
   function stepSprite(a) {
     if (a.hold) return;              // a cat reaction is painting this canvas
@@ -3941,11 +4180,42 @@ if (typeof window !== 'undefined') {
     o = o || {};
     var k = o.scale > 0 ? +o.scale : 3, w = Math.max(8, Math.floor(widthPx / k)), bar = kind === 'counter', h = bar ? 12 : 7;
     var c = canvasOf(w, h, k, 'sprite-strip sprite-' + (bar ? 'counter' : 'lights'), o.label), ctx = c.getContext('2d');
-    var phase = typeof o.frame === 'number' ? o.frame : 0, wait = 4;
+    var phase = typeof o.frame === 'number' ? o.frame : 0, wait = 4, weather = '';
     function px(x, y, ch) { ctx.fillStyle = K[ch]; ctx.fillRect(x, y, 1, 1); }
+    // The same wire and clock carry the winter lights. Keep one small
+    // bitmap for each of the three steps, built only as needed.
+    var winter = [];
+    function winterFrame() {
+      var frame = canvasOf(w, h, 1, 'wire'), brush = frame.getContext('2d'), x;
+      var snowing = weather === 'snow';
+      for (x = 0; x < w; x += 12) {
+        var bright = (x / 12 + phase) % 3 === 0;
+        if (snowing) {
+          stitch(brush, x, 1, ['IIIIIIIIIIII', 'isIIIIissiII', '_iissjj_i_ss', '__i_j___j__i']);
+          stitch(brush, x + 5, 2, bright ? ['_s_', 'isi', 'sIs', '_i_'] : ['_i_', 'jij', 'jsj', '_j_']);
+        } else {
+          stitch(brush, x, 1, ['AA________AA', '__VV____VV__', '____cGGc____']);
+          stitch(brush, x + 4, 2, bright ? ['__G__', '__Y__', 'GYFYG', '__Y__', '__G__'] :
+            ['_____', '__c__', '_cUc_', '__c__']);
+          stitch(brush, x, 4, [bright ? 'i' : 'V']);
+        }
+      }
+      if (!snowing) {
+        var mid = Math.floor(w / 2);
+        brush.clearRect(mid - 5, 0, 11, h);
+        stitch(brush, mid - 4, 1, ['__YY_____', '_YF____U_', '_YF___UYU', '_YYF___U_', '__UYYFG__', '___GGG___']);
+      }
+      return frame;
+    }
     function draw() {
       var x, y, y0 = 0, i = 0;
       ctx.clearRect(0, 0, w, h);
+      if (weather) {
+        var slot = phase % 3;
+        if (!winter[slot]) winter[slot] = winterFrame();
+        ctx.drawImage(winter[slot], 0, 0);
+        return;
+      }
       if (bar) {
         for (x = 0; x < w; x++) {
           px(x, 0, 'l'); px(x, 1, 'c'); px(x, 2, 'c'); px(x, 3, 'r');
@@ -3967,6 +4237,12 @@ if (typeof window !== 'undefined') {
     }
     draw();
     var a = { node: c, step: function () { if (--wait <= 0) { wait = 4; phase++; draw(); } } };
+    if (!bar) c.weather = function (kind) {
+      if (kind === weather) return;
+      weather = kind;
+      winter = [];
+      draw();
+    };
     c.stop = function () { a.dead = true; };
     c.play = function () { if (o.animate !== false && typeof o.frame !== 'number' && !still()) enrol(a); };
     c.play();
@@ -4014,6 +4290,447 @@ if (typeof window !== 'undefined') {
     return { el: c, stop: function () { a.dead = true; if (c.parentNode) c.parentNode.removeChild(c); } };
   }
 
+  /* ---- Out past the tree. The right edge stays in view on every phone.
+     Paint the ridge, lake and little house just once per change of sky. */
+  var MOON = [
+    '_____UUUUU_____',
+    '___UYYYYYYYU___',
+    '__UYYFFFFFYYU__',
+    '_UYFFFFFFFFFYU_',
+    '_YFFYYFFFFFFFY_',
+    'UYFYYYFFFFFFFYU',
+    'UYFFYFFFFFFYFYU',
+    'UYFFFFFFFFYYYUU',
+    'UYFFFFFFFFFYYUG',
+    'UYYFFYFFFFFFYUG',
+    '_UYYYYYFFFFYUG_',
+    '_GUYYYYFFYYUUG_',
+    '__GUUUYYYYUUG__',
+    '___GGUUUUUGG___',
+    '_____GGGGG_____'
+  ];
+  var FIR = ['____I____', '___Isj___', '__IIsjj__', '___qpp___', '__IIsij__', '_IIsipqj_',
+    '__pDqqq__', '_IIIsijp_', 'IIsippqqq', '_ppqqqqq_', '____q____'];
+  var HOUSE = [
+    '__________NN________',
+    '_________NccN___NN__',
+    '________NYGGGN__Nr__',
+    '_______NYGGccGN_Nr__',
+    '______NYGcccccGNNr__',
+    '_____NYGccNNNccGNn__',
+    '____NYGccNGYGNccGN__',
+    '___NYGcccNGYGNcccGN_',
+    '__NYGcccccNNNcccccGN',
+    '___NrrrrrrrrrrrrrrN_',
+    '___NmcYYYmGmYYYGmrN_',
+    '___NmcGYGmGmGGYGmrN_',
+    '___NmmmmmmmmmmmmmrN_',
+    '___NrrcccccccrrrrrN_',
+    '__NNNNNNNNNNNNNNNNNN'
+  ];
+  function horizon(ctx, snowing) {
+    function rect(color, x, y, w, h) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    var x, i;
+    rect(snowing ? '#193746' : '#121532', 0, 0, 216, 28);
+    rect(snowing ? '#224958' : '#232653', 0, 7, 216, 21);
+    rect(snowing ? '#356075' : '#343565', 0, 12, 216, 16);
+    if (!snowing) {
+      // Stepped halo and the reflection between two headlands.
+      rect('#343567', 169, 2, 24, 13);
+      rect('#343567', 173, 0, 16, 17);
+      rect('#484476', 171, 4, 20, 9);
+      rect('#484476', 174, 1, 14, 15);
+      stitch(ctx, 173, 1, MOON);
+      stitch(ctx, 164, 10, ['_VVA___', 'AAAAAVVAAA', '_____MM']);
+      stitch(ctx, 186, 6, ['____AA__', 'AAVVVAVAA']);
+    }
+    // Distant peaks, then a dark nearer ridge. Drop down to the shore
+    // under the moon, so the reflection has a path to the foreground.
+    for (x = 0; x < 216; x++) {
+      var coast = Math.max(0, 11 - Math.floor(Math.abs(181 - x) / 2));
+      var crest = Math.abs(x % 37 - 19), y = 10 + Math.floor(crest * 0.67) + coast;
+      rect(snowing ? '#53859c' : '#555287', x, y, 1, 28 - y);
+      if (crest < 6 && !coast) rect(snowing ? '#9fcadc' : '#a39cc9', x, y, 1, 1 + (x % 3));
+      var hill = 13 + Math.floor(Math.abs((x + 6) % 28 - 14) / 2) + coast;
+      rect(snowing ? '#265062' : '#252856', x, hill, 1, 28 - hill);
+    }
+    rect(snowing ? '#86b0c6' : '#424984', 0, 19, 216, 9);
+    if (!snowing) {
+      stitch(ctx, 168, 19, ['___VVUUUUUUUUUUVVV_', '_______YYYUUUUU__', 'AA__VVVAAAAAAAAVVAA',
+        '________GGUUUUUG___', '_____V_____YYYU_VVV', '___VVVVVUUUUUVV___', '________V__YUU___']);
+    }
+    var pine = snowing ? FIR : swap(FIR, { I: 'A', s: 'M', i: 'M', j: 'V', q: 'N', p: 'n', D: 'n' });
+    for (i = 0; i < 26; i++) {
+      x = (i * 47) % 213;
+      if (x < 157 || x > 205) stitch(ctx, x, 11 + i * 7 % 6, pine);
+    }
+    stitch(ctx, 149, 9, snowing ? swap(HOUSE, { Y: 'I', G: 's', c: 'i' }) : HOUSE);
+    stitch(ctx, 165, 15, pine);
+    stitch(ctx, 193, 12, pine);
+    stitch(ctx, 201, 9, pine);
+    for (x = 0; x < 216; x++) {
+      var bank = Math.floor(Math.abs((x + 5) % 29 - 14) / 6);
+      rect(snowing ? '#e6f5fc' : '#171930', x, 22 + bank, 1, 6);
+      if (snowing) rect('#94c5db', x, 24 + bank, 1, 4);
+    }
+    for (x = 0; x < 216; x += 19) {
+      stitch(ctx, x, 26, [snowing ? '_____is__s' : '___MA__A']);
+    }
+  }
+
+  function sky(tree, step) {
+    var c = canvasOf(216, 28, 2, 'calscene__sky'), ctx = c.getContext('2d');
+    var a = { node: c, step: step }, backdrop, weather, lastTree;
+    var stars = [[8, 7], [24, 3], [43, 8], [54, 4], [69, 9], [82, 5], [95, 8],
+      [105, 2], [117, 6], [133, 4], [141, 10], [154, 5], [165, 2], [197, 4], [208, 7]];
+    function treeLights(kind, pulse) {
+      if (!tree || lastTree === kind + pulse) return;
+      lastTree = kind + pulse;
+      var tc = tree.getContext('2d');
+      tc.clearRect(0, 0, 16, 16);
+      tc.drawImage(bmp(S.tree, 0, false), 0, 0);
+      if (kind === 'snow') {
+        stitch(tc, 2, 3, ['_____I', '____IIs', '___Is_is', '____i__i', '___I____Is',
+          '__IIs___sii', '_Is______is', '___i', '__I_____I_', '_IIIs__sIIs', 'Is________si']);
+      }
+      if (pulse >= 0) {
+        // A second string, climbing from the lowest branch to the star.
+        var bulbs = [[4, 11], [6, 11], [8, 10], [10, 9], [8, 8], [6, 8], [5, 7], [7, 6], [8, 5], [7, 4]];
+        for (var i = 0; i < bulbs.length; i++) {
+          if (i <= pulse && pulse < 17 + i) stitch(tc, bulbs[i][0], bulbs[i][1], ['YHRi'.charAt(i % 4)]);
+        }
+        if (pulse >= 10 && pulse < 19) {
+          stitch(tc, 5, 0, ['__I__', 'GYFYG', '_UGU_', '_G_G_']);
+          stitch(tc, 1, 1, pulse < 14 ? ['_U_', 'YIY', '_U_'] : ['_', '_G']);
+          stitch(tc, 11, 0, pulse > 12 && pulse < 17 ? ['_U_', 'YIY', '_U_'] : ['_', '_Y']);
+        }
+      }
+    }
+    c.paint = function (kind, t, tracks, comet, pulse) {
+      var i, x, y;
+      if (weather !== kind) {
+        weather = kind;
+        backdrop = null;
+        if (kind) {
+          backdrop = canvasOf(216, 28, 1, 'sky');
+          horizon(backdrop.getContext('2d'), kind === 'snow');
+        }
+      }
+      if (backdrop) ctx.drawImage(backdrop, 0, 0);
+      else ctx.clearRect(0, 0, c.width, c.height);
+      if (kind === 'snow') {
+        for (i = 0; i < 32; i++) {
+          x = (i * 47 + Math.round(2 * Math.sin(t / 9 + i))) % 216;
+          y = (i * 13 + (i % 7) * 5 + Math.floor(t / (2 + i % 3))) % 27 - 2;
+          stitch(ctx, x, y, i % 7 === 1 ? ['_s_', 'sIs', '_s_'] : [i % 2 ? 'i' : 'I']);
+        }
+      } else if (kind === 'solstice') {
+        for (i = 0; i < stars.length; i++) {
+          var star = stars[i], peak = (i + Math.floor(t / 6)) % 5 === 0;
+          stitch(ctx, star[0], star[1], peak ? ['_U_', 'YFY', '_U_'] : [i % 2 ? 'i' : 'U']);
+        }
+      }
+      if (kind) {
+        for (i = 0; i < 3; i++) {
+          y = (i * 3 + Math.floor(t / 5)) % 9;
+          stitch(ctx, 165 + Math.floor(y / 2), 9 - y, [y < 4 ? 'ss' : 'S']);
+        }
+      }
+      treeLights(kind, pulse);
+      tracks.forEach(function (mark) {
+        var ink = mark.age < 19 ? 'd' : 'j';
+        stitch(ctx, mark.x, mark.y, ['_' + ink + '_' + ink, ink + '___' + ink, '_' + rep(ink, 3)]);
+      });
+      if (comet >= 0) {
+        for (i = 0; i < 10; i++) {
+          var frame = comet - i;
+          if (frame < 0 || frame > 13) continue;
+          x = 193 - frame * 7;
+          y = 1 + Math.floor(frame * frame / 14);
+          if (i === 0) stitch(ctx, x - 2, y - 2, ['__Y__', '__U__', 'YUFUY', '__U__', '__Y__']);
+          else stitch(ctx, x, y, [i < 4 ? 'YYYYUUU' : i < 7 ? 'GUU_G_' : 'V__A']);
+        }
+      }
+    };
+    c.play = function () { if (!a.on && !still()) enrol(a); };
+    c.stop = function () { withdraw(a); };
+    return c;
+  }
+
+  /* ---- The pile. Positions are CSS pixels up from the floor, art is at 2x.
+     The sixth parcel has a loose lid. The dark inside stays on the floor
+     when the lid goes flying, so the jump can play above the clipped scene. */
+  var BOX = { index: 6, left: 132, width: 56 };
+  var LID = [
+    '......GGG..........GGG......',
+    '.....GFFGG........GFFGG.....',
+    '....GFcccGG......GGcccGG....',
+    '....GGeercGG.GG.GGcreecG....',
+    '....cGGercGGGFFGGcreecGG....',
+    '.....cGGGGGGGFGGGGGGGGc.....',
+    '..eeeecccGGGGGGGGGGccceeee..',
+    '.eFFFFHHHHHHFGGGHHHHHHHHHHe.',
+    '.eRRRFFRRRFFFGGGFFRRRFFRRbe.',
+    '.eRRFFRRRFFRFGGGbFFRRRFFRbe.',
+    '.eRFFRRRFFRRFGGGbbFFRRRFFbe.',
+    '.ebbbbbbbbbbGGGcbbbbbbbbbBe.',
+    '..eeeeeeeeeeeeeeeeeeeeeeee..'
+  ];
+  var CHEST = [
+    '...eeeeeeeeeeeeeeeeeeeeee...',
+    '..ebbbbbbbbbbbbbbbbbbbbbBe..',
+    '..ebkkkkkkkkkkkkkkkkkkkBBe..',
+    '..ebkkkkkkkkkkkkkkkkkkkBBe..',
+    '..eHbbbbbbbbFGGGbbbbbbbbBe..',
+    '..eHRRRRRRRRFGGGbRRRRRRbBe..',
+    '..eHRRRGRRRRFGGGbRRRRRRbBe..',
+    '..eHRRGFGRRRFGGGbRRRGRRbBe..',
+    '..eHRRRGRRRRFGGGbRRRRRRbBe..',
+    '..eHRRRRRRRRFGGGbRRRRRRbBe..',
+    '..eHRRRRRRRRFGGGbRRRGRRbBe..',
+    '..eHRRGRRRRRFGGGbRRGFGRbBe..',
+    '..eHRRRRRRRRFGGGbRRRGRRbBe..',
+    '..eHRRRRRGRRFGGGbRRRRRRbBe..',
+    '..eHRRRRRRRRFGGGbRRRRRRbBe..',
+    '..ebbbbbbbbbGGGcbbbbbbbBBe..',
+    '..eBBBBBBBBBGcccBBBBBBBBBe..',
+    '...eeeeeeeeeeeeeeeeeeeeee...'
+  ];
+  var PARCELS = [
+    null,
+    [72, 0, 2],                       // the original little present
+    [52, 0, 1, [
+      '...ss....ss...',
+      '..sFFs..sFFs..',
+      '..sFpFssFpFs..',
+      '...sFFFFFFs...',
+      '.eeeeeFFeeeee.',
+      'esggggFFggggpe',
+      'egppppCsspppDe',
+      '.eeeeeCCeeeee.',
+      '.esgggFFgggpe.',
+      '.eggggFFgsgpe.',
+      '.egsggFFgggpe.',
+      '.eggggFFgggpe.',
+      '.eggggFFgggpe.',
+      '.egggsFFgsgpe.',
+      '.eggggFFgggpe.',
+      '.egsggFFgggpe.',
+      '.eggggFFgggpe.',
+      '.eppppCCpppDe.',
+      '..eeeeeeeeee..'
+    ]],
+    [94, 0, 1, [
+      '.eeeeeeeeeeeeeeeeee.',
+      'esSSSSSSSGGSSSSSSSSe',
+      'eddddddddGGdddddddve',
+      '.eeeeeeeeGGeeeeeeee.',
+      '.esdssddsGGdssddSve.',
+      '.essddssdGGsddssdde.',
+      '.edddddddGGddddddve.',
+      '.evvvvvvvccvvvvvvne.',
+      '..eeeeeeeeeeeeeeee..'
+    ]],
+    [12, 0, 2, [
+      '....b...b.....',
+      '...bGbbbGb....',
+      '....bbGbb.....',
+      '.eeeeebbeeeee.',
+      'eFFFFFbbFFFFCe',
+      '.ellllBBlllle.',
+      '.eCFGFbbFGFle.',
+      '.eCFFFbbFFFle.',
+      '.ellllBBlllce.',
+      '..eeeeeeeeee..'
+    ]],
+    [102, 14, 2, [
+      '..bB...bB..',
+      '..bGb.bGb..',
+      '...bbbBb...',
+      '.eeeebeeee.',
+      'eFGGGbbGGce',
+      'eccGcbbGcce',
+      '.eFGGbbGce.',
+      '.eGGGbbGce.',
+      '.eGGGbbGce.',
+      '.ecccBBche.',
+      '..eeeeeee..'
+    ]],
+    [BOX.left, 0, 2],
+    [38, 0, 3, [
+      '...GG.GG....',
+      '...GcGGcG...',
+      '.eeeeGGeeee.',
+      'eHbbbGGbbbBe',
+      '.ebbBGcBBBe.',
+      '.ebbbGGbbBe.',
+      '.eBBBGcBBBe.',
+      '..eeeeeeee..'
+    ]],
+    [2, 0, 1, [
+      '...gg..gg..',
+      '..gpg.gpg..',
+      '..pgpgpgp..',
+      '...ppggp...',
+      '.eeeegeeee.',
+      'essssggssSe',
+      'eSSSSppSSae',
+      '.esFFggFSe.',
+      '.esFFggFSe.',
+      '.edddggdde.',
+      '.esFFggFSe.',
+      '.esFFggFSe.',
+      '.edddggdde.',
+      '.esFFggFSe.',
+      '.esFFggFSe.',
+      '.edddggdde.',
+      '.esFFggFSe.',
+      '.eSSSppSae.',
+      '..eeeeeee..'
+    ]]
+  ];
+  function parcel(i, open) {
+    var p = PARCELS[i], g = p[3], c;
+    if (i === BOX.index) {
+      g = put(blank(28, 28), 0, 10, CHEST);
+      if (!open) g = lay(g, 0, 0, LID);
+    }
+    if (g) {
+      c = canvasOf(g[0].length, g.length, 2, 'sprite-parcel');
+      stitch(c.getContext('2d'), 0, 0, g);
+    } else c = api.icon('gift', { scale: 2 });
+    return { el: c, left: p[0], bottom: p[1], depth: p[2] };
+  }
+
+  // A spring, a long float and a feet-first landing. Coordinates relative
+  // to the middle of the head at ear height. The tail follows the hips
+  // through the turn a couple of beats after the front paws.
+  var FLIGHT = [
+    // height   hips     tail    hind paw    mittens
+    [37,       -2,16,   -10,18,   -4,21,    -9, 8,   9, 7],
+    [48,       -3,17,   -15,20,   -6,23,    -9, 5,  10, 4],
+    [57,       -5,16,   -17,21,  -10,22,   -10, 4,  11, 3],
+    [63,       -8,14,   -20,19,  -13,19,    -8, 8,  11, 5],
+    [66,      -10,12,   -22,14,  -16,18,     6,14,  11, 8],
+    [66,      -11,11,   -24, 9,  -19,16,     9,15,  13,10],
+    [62,      -11,10,   -23, 4,  -19,13,     8,16,  13,12],
+    [56,      -10, 9,   -19, 1,  -17,11,     5,17,  10,14],
+    [47,       -7,10,   -10,-1,  -13,13,     2,19,   8,17],
+    [34,       -3,12,     5, 0,   -8,16,    -2,20,   5,20]
+  ];
+  function airborne(id, i) {
+    var p = FLIGHT[i], x = 28, y = 4, hx = x + p[1], hy = y + p[2];
+    var coat = id === 'doc' ? 'h' : 'F', stripe = id === 'doc' ? 'm' : 'C';
+    var tail = id === 'doc' ? 'h' : 'y', light = id === 'doc' ? 'c' : 'w', g = blank(46, 32);
+    var bend = Math.round((hx + x + p[3]) / 2), dy = y + p[4] + (i < 6 ? 3 : -1);
+    g = limb(g, hx, hy, bend, dy, tail, 'r', light);
+    g = limb(g, bend, dy, x + p[3], y + p[4], tail, 'r', light);
+    g = lay(g, x + p[3] - 1, y + p[4] - 1, [rep(light, 3), rep(tail, 4), rep(tail, 3)]);
+    function paw(u, v, a, b) {
+      g = limb(g, u, v, x + a, y + b, coat, 'r', coat);
+      g = lay(g, x + a - 2, y + b - 2, ['.rrr.', 'rFFFr', 'rFFFr', 'rCFCr', '.rrr.']);
+    }
+    paw(hx, hy, p[5] + 5, p[6] + 1);
+    var spine = line(hx, hy, x, y + 10);
+    spine.forEach(function (pt) {
+      g = lay(g, pt[0] - 5, pt[1] - 4, ['..rrrrrr..', '.rrrrrrrr.', 'rrrrrrrrrr',
+        'rrrrrrrrrr', 'rrrrrrrrrr', 'rrrrrrrrrr', '.rrrrrrrr.', '..rrrrrr..']);
+    });
+    var fur = swap(['..llll..', '.TTTaaa.', 'aaaaaaaa', 'TTaaaaaa', '.aaaaaa.', '..aaaa..'],
+      { a: coat, T: stripe, l: id === 'doc' ? 'c' : 'F' });
+    spine.forEach(function (pt) { g = lay(g, pt[0] - 4, pt[1] - 3, fur); });
+    paw(hx, hy, p[5], p[6]);
+    paw(x - 3, y + 11, p[7], p[8]);
+    paw(x + 2, y + 11, p[9], p[10]);
+    g = lay(g, x - 4, y + 10, ['FFFFFFF', 'CFFFFF.', '.CFFF..', '..CF...']);
+    var smile = REACT[id].purr;
+    var face = i >= 2 && i <= 4 ? smile.sp.frames[smile.rep] : S['cat-' + id].frames[0];
+    return lay(g, x - 8, y, crop(face, 0, 0, 17, 12));
+  }
+
+  // 32 frames on the same 8 fps clock as the stroll. Previews ask for one
+  // frame and never join the clock. Heights measured up from the floor.
+  var JUMP_TICKS = 32;
+  function jump(id, land, opts) {
+    var c = canvasOf(160, 72, 2, 'calscene__jump'), ctx = c.getContext('2d');
+    var t = opts.frame || 0, cx = (BOX.left + BOX.width / 2) / 2, end = land / 2 + 8;
+    var sit = S['cat-' + id], hop = REACT[id].hop, smile = REACT[id].purr;
+    function stamp(g, x, top) {
+      stitch(ctx, x, c.height - top, g.map(function (r) { return r.replace(/\./g, '_'); }));
+    }
+    function shine(x, top, big) {
+      stamp(big ? ['..G..', '..F..', 'GFFFG', '..F..', '..G..'] : ['.G.', 'GFG', '.G.'], x, top);
+    }
+    function draw() {
+      ctx.clearRect(0, 0, c.width, c.height);
+      // Rattle, pop, tumble end over end, then drop behind the box.
+      if (t < 12) {
+        var lid = LID, top = [28, 29, 28, 30, 41, 55, 63, 59, 53, 46, 36, 24][t];
+        var dx = [-1, 1, 0, -1, 0, -3, -6, -8, -9, -9, -8, -7][t];
+        for (var step = 6; step <= t; step += 2) lid = turn(turn(turn(lid)));
+        if (t >= 6) lid = lid.slice(0, top - 18);
+        stamp(lid, cx + dx - Math.floor(lid[0].length / 2), top);
+      }
+      if (t < 5) {
+        shine(cx + 14, 29 + t, t === 2);
+        if (t > 1) shine(cx - 20, 24 + t, t === 3);
+      }
+      if (t >= 4 && t < 14) {
+        var rise = [19, 22, 25, 28, 29, 29, 29, 29, 27, 24][t - 4];
+        ctx.drawImage(bmp(sit, 0, t === 9 || t === 13), 0, 0, 17, rise - 14, cx - 8, c.height - rise, 17, rise - 14);
+        if (t >= 6) stamp(['.rrr.', 'rFFFr', 'rFCFr', '.rrr.'], cx - 8, 16);
+        if (t >= 7) stamp(['.rrr.', 'rFFFr', 'rFCFr', '.rrr.'], cx + 4, 16);
+        if (t === 10 || t === 11) shine(cx + 10, 31, t === 11);
+      }
+      // Coloured paper jets out in two fans and flutters down at different speeds.
+      if (t >= 14 && t < 29) {
+        var j = t - 14;
+        for (var n = 0; n < 16; n++) {
+          var s = j - n % 3;
+          var h = 17 + Math.round(s * (6 + n % 5 - 0.8 * s));
+          if (s < 0 || h < 2) continue;
+          var u = cx + Math.round((6 + s * (1 + n % 7 * 0.7)) * (n % 2 ? -1 : 1));
+          var color = 'GHOsgF'.charAt(n % 6);
+          if ((s + n) % 5 === 0) shine(u, h, s === 5);
+          else stamp((s + n) % 2 ? [color, color] : [color + color], u, h);
+        }
+      }
+      if (t >= 14 && t < 24) {
+        var i = t - 14, x = cx + Math.round((end - cx) * (i + 1) / 11);
+        if (i >= 2 && i < 9) shine(x - 27, FLIGHT[i][0] - 6 - (i % 3) * 4, i === 4 || i === 7);
+        var pose = airborne(id, i);
+        if (!i) pose = pose.slice(0, 4 + FLIGHT[i][0] - 14);
+        stamp(pose, x - 28, FLIGHT[i][0] + 4);
+      }
+      if (t >= 24) {
+        var img = t < 26 ? bmp(hop.sp, hop.steps[0][0], false) :
+          t < 31 ? bmp(smile.sp, smile.rep, false) : bmp(sit, 0, false);
+        ctx.drawImage(img, end - 8, c.height - sit.h);
+        if (t < 28) {
+          var d = t - 24, puff = d < 2 ? ['.CC.', 'CFFs', 'ssS.'] : ['..C.', 's..S'];
+          stamp(puff, end - 11 - 2 * d, 4 + d);
+          stamp(mirror(puff), end + 14 + 2 * d, 4 + d);
+        }
+        if (t >= 26 && t < 31) {
+          var heart = S[t === 26 || t === 30 ? 'cat-heart-small' : 'cat-heart'];
+          ctx.drawImage(bmp(heart, 0, false), end - Math.floor(heart.w / 2), c.height - 26 - 2 * (t - 26));
+        }
+      }
+    }
+    var a = { node: c, step: function () {
+      if (still() || ++t === JUMP_TICKS) { a.dead = true; opts.done(); }
+      else draw();
+    } };
+    draw();
+    if (opts.frame == null) enrol(a);
+    c.frame = function () { return t; };
+    c.stop = function () { withdraw(a); if (c.parentNode) c.parentNode.removeChild(c); };
+    return c;
+  }
+
   /* ---- a cat that potters along the bottom edge of an element: walks, sits for a while, walks back */
   function stroll(el, which, o) {
     o = o || {};
@@ -4022,6 +4739,7 @@ if (typeof window !== 'undefined') {
     var c = canvasOf(sit.w, sit.h, k, 'sprite-cat sprite-stroll'), ctx = c.getContext('2d');
     var x = typeof o.x === 'number' ? o.x : 8, dir = 1, mode = 'sit', left = 16 + Math.floor(Math.random() * 24), f = 0, blink = 0;
     var held = false;
+    var motion = o.track && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     c.style.position = 'absolute'; c.style.bottom = '0'; c.style.pointerEvents = o.tappable ? 'auto' : 'none';
     try { if (window.getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) { /* leave it */ }
     function draw() {
@@ -4037,16 +4755,33 @@ if (typeof window !== 'undefined') {
     var a = {
       node: c,
       step: function () {
-        if (held) return;              // a reaction is playing: he stays where he is
+        if ((held && !o.track) || (motion && motion.matches)) return;
         var room = el.clientWidth - sit.w * k;
-        if (mode === 'walk') {
+        // Optional moving limits (another cat, or a reserved landing spot).
+        // A walker can cross a no-sitting area. Keep going until he's clear.
+        var path = o.track && o.track(room), lo = path ? path.min : 0, hi = path ? path.max : room;
+        if (path && (x < lo || x > hi)) {
+          x = Math.max(lo, Math.min(hi, x));
+          c.style.left = Math.round(x) + 'px';
+        }
+        // A held cat stays put, except when a narrower screen moves the wall.
+        if (held) return;
+        // A neighbour can pin him against a wall. Wait until he can
+        // go a couple of steps without turning.
+        var pinned = path && hi - lo <= 2 * k;
+        if (pinned && mode === 'walk') {
+          mode = 'sit'; f = 0; left = 16;
+        } else if (mode === 'walk') {
           f++; x += dir * k;
-          if (x <= 0 || x >= room) { x = Math.max(0, Math.min(room, x)); dir = -dir; }
-          if (--left <= 0 || room <= 0) { mode = 'sit'; f = 0; left = 40 + Math.floor(Math.random() * 80); }
+          if (x <= lo || x >= hi) { x = Math.max(lo, Math.min(hi, x)); dir = -dir; }
+          if ((--left <= 0 || room <= 0) && (!path || path.canSit(x + sit.w * k / 2))) {
+            mode = 'sit'; f = 0; left = 40 + Math.floor(Math.random() * 80);
+          }
         } else {
           if (blink > 0) blink--; else if (Math.random() < 0.03) blink = 2;
           f = left % 16 < 2 ? 1 : 0;
-          if (--left <= 0 && room > 0) { mode = 'walk'; f = 0; left = 16 + Math.floor(Math.random() * 40); if (Math.random() < 0.3) dir = -dir; }
+          if (--left <= 0 && room > 0 && !pinned) { mode = 'walk'; f = 0; left = 16 + Math.floor(Math.random() * 40); if (Math.random() < 0.3) dir = -dir; }
+          if (pinned && left <= 0) left = 16;
         }
         draw();
       }
@@ -4075,10 +4810,24 @@ if (typeof window !== 'undefined') {
       return react(name, opts);
     };
     reactable(c, rx);
-    return {
+    var walker = {
       el: c, react: rx.react, reactions: rx.list, reacting: rx.reacting, calm: rx.calm,
-      stop: function () { rx.calm(true); a.dead = true; if (c.parentNode) c.parentNode.removeChild(c); }
+      state: function () { return { which: id, x: x, mode: mode }; },
+      stop: function () {
+        rx.calm(true);
+        if (o.track) withdraw(a);
+        else a.dead = true;
+        if (c.parentNode) c.parentNode.removeChild(c);
+      }
     };
+    // A change of motion preference can catch him over a button. Use
+    // the same canvas so he keeps keyboard focus when he sits down.
+    if (o.track) walker.sitAt = function (seat) {
+      x = seat;
+      mode = 'sit'; f = 0; left = 40;
+      draw();
+    };
+    return walker;
   }
 
   window.Sprites = {
@@ -4090,8 +4839,11 @@ if (typeof window !== 'undefined') {
       o = o || {};
       return make(spriteFor(id, o.pose) || S.mug, {
         scale: o.scale || 4, animate: o.animate, frame: o.frame, blink: o.blink, flip: o.flip, label: o.label
-      }, 'sprite-avatar sprite-' + (o.pose || 'activity'));
+      }, 'sprite-avatar sprite-' + (o.pose || 'activity'), o.eggs && FACE_AT[id] ? function (c, a) {
+        portrait(c, a, id, o.pose === 'face');
+      } : null);
     },
+    tellTiming: { firstMs: TELLS.firstMs, gapMs: TELLS.gapMs },
     icon: function (name, o) {
       o = o || {};
       return make(S[name] || S.mug, { scale: o.scale || 3, animate: o.animate === true, frame: o.frame, flip: o.flip, label: o.label }, 'sprite-icon');
@@ -4139,6 +4891,7 @@ if (typeof window !== 'undefined') {
     strip: strip,
     snow: snow,
     stroll: stroll,
+    sky: sky, parcel: parcel, presentBox: BOX, jump: jump, jumpTicks: JUMP_TICKS,
     stopAll: function () {
       var was = live;
       live.forEach(function (a) { a.dead = true; a.on = false; });
@@ -4149,6 +4902,15 @@ if (typeof window !== 'undefined') {
     // for tools/sprite-preview.mjs
     _errors: errors,
     _sprites: S,
+    // Same patches as a running tell, without enrolling a preview canvas.
+    _tell: function (id, i, hat) {
+      var st = TELLS[id] && TELLS[id][i];
+      if (!st) return null;
+      var img = api.avatar(id, { pose: 'face', scale: 1, eggs: true });
+      if (hat) img.hat(true);
+      if (st[3]) stitch(img.getContext('2d'), st[1], st[2], st[3]);
+      return { img: img, ticks: st[0] };
+    },
     // for tools/cat-reactions-preview.mjs: one reaction step as a 1:1 bitmap with its lift and nudge
     _reaction: function (which, name, i, pose) {
       var r = (REACT[which + (pose === 'walk' ? '~walk' : '')] || {})[name];
@@ -10313,6 +11075,493 @@ if (typeof window !== 'undefined') {
   window.Backend = Backend;
 }
 </script>
+<script>/* ---- js/35-eggs.js ---- */
+/*
+ * Coffee Advent - the last week. (owner: APP)
+ *   Every day: each person's tell on one visible face (chip, scores, notes, chat, scoreboard).
+ *   Dec 24 onward: Santa hats on people, even when nothing is moving.
+ *   Calendar: presents arrive Dec 18-24. Tap the big one from Dec 22
+ *   to let the second cat out, once per device.
+ *   Dec 20: snow. A walking cat leaves prints in the drift.
+ *   Dec 21: longest night. A comet crosses when the lake comes into view.
+ *   Dec 18 onward: pet a calendar cat to light the tree.
+ * The pixels and their timing live together in 10-sprites.js.
+ */
+var AdventEggs = (function (Core) {
+  'use strict';
+
+  var SNOW_DAY = 20;
+
+  // The season stops counting at 24. Only the Eastern clock can tell Christmas
+  // itself from all the days after it. A demo preview never moves that clock.
+  function plan(season, previewAfter) {
+    var now = season && season.now != null ? Core.localParts(season.now) : null;
+    var after = !!season && (season.phase === 'after' || !!previewAfter);
+    var day = after ? 24 : (season && season.today || 0);
+    return {
+      presents: Math.max(1, day - 16),
+      bigPresent: day >= 22,
+      snow: day === SNOW_DAY,
+      solstice: day === 21,
+      hats: day === 24,
+      after: after,
+      christmas: after && !!now && now.year === Core.SEASON.year && now.month === 12 && now.day === 25,
+      hour: now ? now.hour : null
+    };
+  }
+
+  // The usual cat keeps his turn even in an after-season preview.
+  function floorPlan(p, day) {
+    return { first: day % 2 ? 'doc' : 'biz', second: day % 2 ? 'biz' : 'doc',
+      x: p.bigPresent ? 196 : p.presents > 1 ? 144 : 120, land: 264 };
+  }
+
+  function create(reducedMotion, decorate) {
+    decorate = decorate || function (fn, inTick, arg) { return fn(arg); };
+    var season = null, previewAfter = false, hats = null, today = plan(null);
+    var scene = null, presents = null;
+    var looks = { snow: null, solstice: null }, fast = false, off = {};
+
+    function currentPlan() {
+      var result = plan(season, previewAfter);
+      if (hats !== null) result.hats = hats;
+      if (looks.snow !== null) result.snow = looks.snow;
+      if (looks.solstice !== null) result.solstice = looks.solstice;
+      if (looks.snow) result.solstice = false;
+      if (looks.solstice) result.snow = false;
+      if (presents !== null) {
+        result.presents = presents;
+        result.bigPresent = presents >= window.Sprites.presentBox.index;
+      }
+      return result;
+    }
+
+    function weather() {
+      return today.snow ? 'snow' : today.solstice ? 'solstice' : '';
+    }
+
+    // Shell and dialog canvases can predate the season. Redress them in place,
+    // keeping the current ritual frame, blink and any tell in progress.
+    function apply() {
+      today = currentPlan();
+      // The light strip is built once, before the first season arrives.
+      // Give it and the screen below it the same day without rebuilding either.
+      var root = document.documentElement;
+      root.classList.toggle('is-snow-day', today.snow);
+      root.classList.toggle('is-solstice', today.solstice);
+      root.classList.toggle('is-hat-day', today.hats);
+      var lights = document.querySelector('.lightstrip canvas');
+      if (lights && lights.weather) lights.weather(weather());
+      if (scene) scene.refresh();
+      var people = document.querySelectorAll('canvas.sprite-avatar');
+      for (var i = 0; i < people.length; i++) {
+        if (people[i].hat) people[i].hat(today.hats);
+      }
+    }
+
+    var clocks = Object.create(null), onScreen = false, enabled = true;
+
+    function dress(c, id, place) {
+      if (c.hat) c.hat(today.hats);
+      if (place && c.tell) {
+        c.setAttribute('data-tell', id);
+        c.setAttribute('data-place', place);
+        if (!clocks[id]) clocks[id] = { id: id, timer: null, gap: null, remaining: null, active: null };
+      }
+    }
+
+    // Check the middle pixel too. A face scrolled behind a sticky bar, the
+    // keyboard or a dialog can be inside the window but out of sight.
+    function visible(c) {
+      if (document.hidden) return false;
+      var r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      var v = window.visualViewport;
+      if (v && (x < v.offsetLeft || y < v.offsetTop || x >= v.offsetLeft + v.width || y >= v.offsetTop + v.height)) return false;
+      return r.width > 0 && r.height > 0 && document.elementFromPoint(x, y) === c;
+    }
+
+    // Look again at each turn. A poll can replace a whole row of faces.
+    function faces(who) {
+      var nodes = document.querySelectorAll('canvas[data-tell]'), out = [];
+      for (var i = 0; i < nodes.length; i++) {
+        var c = nodes[i], id = c.getAttribute('data-tell');
+        if (!who || id === who) out.push({ node: c, id: id, place: c.getAttribute('data-place'), visible: visible(c) });
+      }
+      return out;
+    }
+
+    function eachClock(fn) {
+      Object.keys(clocks).forEach(function (id) { fn(clocks[id]); });
+    }
+
+    // Keep the unused wait across screens, hidden tabs and forced previews.
+    function pause(c) {
+      if (c.timer === null) return;
+      c.remaining = Math.max(0, c.due - performance.now());
+      clearTimeout(c.timer);
+      c.timer = null;
+    }
+
+    function stop(c) {
+      if (c.active) c.active.stop();
+    }
+
+    function running() {
+      return onScreen && enabled && !document.hidden && !reducedMotion();
+    }
+
+    function schedule(c) {
+      if (!running() || !document.querySelector('canvas[data-tell="' + c.id + '"]')) {
+        pause(c);
+        stop(c);
+        return;
+      }
+      if (c.active || c.timer !== null) return;
+      if (c.remaining === null) {
+        var times = window.Sprites.tellTiming;
+        var range = c.gap === null ? times.firstMs : times.gapMs;
+        c.gap = range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
+        c.remaining = c.gap;
+      }
+      c.due = performance.now() + c.remaining;
+      c.timer = setTimeout(tellTurn, c.remaining, c.id);
+    }
+
+    function play(face) {
+      if (!face || document.hidden || reducedMotion()) return false;
+      var c = clocks[face.id];
+      if (c.active || !face.node.tell(function () { c.active = null; decorate(schedule, true, c); })) return false;
+      pause(c);
+      c.active = face.node;
+      return true;
+    }
+
+    function tellTurn(id) {
+      decorate(function () {
+        var c = clocks[id];
+        c.timer = c.remaining = null;
+        if (!running()) return;
+        var choices = faces(id).filter(function (f) { return f.visible; });
+        if (!choices.length || !play(choices[Math.floor(Math.random() * choices.length)])) schedule(c);
+      });
+    }
+
+    function tellVisibility() { decorate(syncTells); }
+
+    function syncTells() {
+      eachClock(schedule);
+    }
+
+    function enter(ctx) {
+      if (!window.Sprites || !window.Sprites.tellTiming || !document.querySelector('canvas[data-tell]')) return;
+      onScreen = true;
+      var media = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      ctx.onLeave(function () {
+        onScreen = false;
+        document.removeEventListener('visibilitychange', tellVisibility);
+        if (media && media.removeEventListener) media.removeEventListener('change', tellVisibility);
+        syncTells();                       // includes the chip, outside the main screen
+      });
+      if (media && media.addEventListener) media.addEventListener('change', tellVisibility);
+      document.addEventListener('visibilitychange', tellVisibility);
+      syncTells();
+    }
+
+    // One floor per calendar. Leave the occupants alone when the doors,
+    // unread counts or hero refresh, even part way through a jump.
+    function calendar(ctx, floor, row, o) {
+      var S = window.Sprites;
+      if (!S || !S.parcel) return function () {};
+      // The sky, the landing and both walking limits run inside tick().
+      // Let it finish the pass before the app removes any of its sprites.
+      function onTick(fn) {
+        return function (arg) { return decorate(fn, true, arg); };
+      }
+      var seat = onTick(canSit);
+      var box = S.presentBox, halfCat = 26, count = 0, places, cats = [], extras = [];
+      var opened = false, jump = null, land, firstLeft, gap;
+      var sky = S.sky(row.querySelector('.calscene__tree canvas'), onTick(advance));
+      row.insertBefore(sky, row.firstChild);
+      var kind = '', tick = 0, tracks = [], lastX = null, paw = 0;
+      var comet = -1, seen = false, pulse = -1;
+      var media = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      function auto(name) { return !fast && !off[name]; }
+
+      // One shared sprite clock. A plain sky sleeps unless a small effect
+      // is actually playing. The tree keeps its original 3x pixel grid.
+      function paintSky(stepping) {
+        sky.paint(kind, tick, tracks, comet, pulse);
+        if (!stepping && reducedMotion()) sky.stop();
+        else if (!kind && !tracks.length && comet < 0 && pulse < 0) sky.stop();
+        else if (!stepping) sky.play();
+      }
+
+      // Return to the resting picture, keeping the once-per-visit memory.
+      function resetSky() {
+        tick = paw = 0;
+        tracks = [];
+        lastX = null;
+        comet = pulse = -1;
+      }
+
+      function skyMotion() { decorate(motionChanged); }
+
+      function motionChanged() {
+        if (!ctx.alive()) return;
+        resetSky();
+        paintSky();
+        if (cats[0] && !opened && today.bigPresent && reducedMotion()) {
+          var middle = cats[0].state().x + halfCat;
+          if (!canSit(middle)) {
+            cats[0].sitAt(middle < box.left + box.width / 2 ? box.left - halfCat * 2 - 4 : places.x);
+          }
+        }
+      }
+
+      function refresh() {
+        if (kind === weather()) return;
+        kind = weather();
+        resetSky();
+        seen = false;
+        paintSky();
+      }
+
+      function print(x) {
+        // The panorama is cropped at the left edge on narrower screens.
+        tracks.push({ x: sky.width + Math.round((x - row.clientWidth) / 2) - 2, y: 23 + (paw++ % 2) * 2, age: 0 });
+      }
+
+      function advance() {
+        if (reducedMotion()) { motionChanged(); return; }
+        tick++;
+        if (pulse >= 0 && ++pulse >= 27) pulse = -1;
+        if (comet >= 0 && ++comet >= 23) comet = -1;
+        if (kind === 'solstice' && !seen && tick % 8 === 0 && auto('comet')) {
+          // At the end of a scroll the floor can extend a fraction of a
+          // pixel below the window. Two thirds in view is plenty.
+          var r = row.getBoundingClientRect(), v = window.visualViewport;
+          var top = v ? v.offsetTop : 0, bottom = v ? top + v.height : window.innerHeight;
+          var visible = Math.min(r.bottom, bottom) - Math.max(r.top, top);
+          if (visible > 0 && visible * 3 >= (r.bottom - r.top) * 2) { comet = 0; seen = true; }
+        }
+        if (tracks.length) tracks = tracks.filter(function (mark) { return ++mark.age < 28; });
+        if (kind === 'snow' && auto('tracks') && cats[0]) {
+          var cat = cats[0].state();
+          if (lastX === null || cat.mode === 'sit') lastX = cat.x;
+          if (Math.abs(cat.x - lastX) >= 12) {
+            print(lastX + (cat.x > lastX ? 10 : 42));
+            lastX = cat.x;
+          }
+        }
+        paintSky(true);
+      }
+
+      function pet() {
+        if (count > 1 && pulse < 0 && auto('garland') && !document.hidden && !reducedMotion()) {
+          pulse = 0;
+          paintSky();
+        }
+      }
+
+      function secret(name, on) {
+        if (name === 'tracks') {
+          tracks = [];
+          lastX = null;
+          if (on) for (var i = 0; i < 5; i++) print(row.clientWidth - 82 + 14 * i);
+        }
+        if (name === 'comet') comet = on ? 8 : -1;
+        if (name === 'garland') pulse = on ? 11 : -1;
+        paintSky();
+      }
+
+      function canSit(middle) {
+        // While the lid is on, leave the whole button clear when resting.
+        // The cat's 52px canvas passes in front of it on a walk.
+        var margin = opened ? 3 : halfCat;
+        return !today.bigPresent || middle < box.left - margin || middle > box.left + box.width + margin;
+      }
+
+      // Keep their order once both are out. Reserve the newcomer's
+      // landing spot from the start, even if the first cat walks over.
+      function track(i) {
+        return onTick(function (room) {
+          var path = { min: 0, max: room, canSit: seat };
+          if (!opened) return path;
+          var other = cats[1 - i], x = other ? other.state().x : land;
+          if ((i === 0) === firstLeft) path.max = Math.min(x, room) - gap;
+          else path.min = Math.min(x + gap, room);
+          return path;
+        });
+      }
+
+      function gift(n) {
+        var p = S.parcel(n, opened), button = n === box.index && !opened;
+        return o.h(button ? 'button' : 'span', {
+          class: 'calscene__parcel', 'data-present': n,
+          style: { left: p.left + 'px', bottom: p.bottom + 'px', 'z-index': String(p.depth) },
+          'aria-hidden': button ? null : 'true', type: button ? 'button' : null,
+          'aria-label': button ? 'Open the big present' : null, test: button ? 'big-present' : null,
+          on: button ? { click: function () { decorate(function () { open(true); }); } } : null
+        }, p.el);
+      }
+
+      function arrive() {
+        if (jump) jump.stop();
+        jump = null;
+        if (ctx.alive() && cats.length === 1) cats.push(o.walk(places.second, land, track(1), true));
+      }
+
+      function open(remember) {
+        if (!ctx.alive() || opened || !today.bigPresent || !cats[0]) return false;
+        opened = true;
+        var focused = document.activeElement === extras[box.index];
+        var replacement = gift(box.index);
+        row.replaceChild(replacement, extras[box.index]);
+        extras[box.index] = replacement;
+        // The button just left the tab order. Its next neighbour is
+        // already here even while the newcomer is still in the air.
+        if (focused) cats[0].el.focus({ preventScroll: true });
+        if (remember) o.remember(places.second);
+        // Pick the farther of two seats that both fit on the smallest phone.
+        var x = cats[0].state().x;
+        var near = box.left + box.width;
+        land = x <= (near + places.land) / 2 ? places.land : near;
+        firstLeft = x < land;
+        gap = Math.min(48, Math.abs(land - x));
+        if (reducedMotion() || document.hidden) arrive();
+        else {
+          jump = S.jump(places.second, land, { done: onTick(arrive) });
+          floor.appendChild(jump);
+        }
+        return true;
+      }
+
+      function drop() {
+        sky.stop();
+        resetSky();
+        if (jump) jump.stop();
+        jump = null;
+        o.drop();
+        cats.forEach(function (cat) { if (cat) cat.stop(); });
+        cats = [];
+        extras.forEach(function (el) { row.removeChild(el); });
+        extras = [];
+      }
+
+      function draw(refresh, previewOpen) {
+        if (!season) return;
+        var next = floorPlan(today, season.today);
+        if (!refresh && count === today.presents && places.first === next.first) return;
+        if (count) drop();
+        floor.hidden = false;
+        kind = weather();
+        paintSky();
+        places = next;
+        count = today.presents;
+        floor.classList.toggle('calfloor--pile', count > 1);
+        opened = today.bigPresent && (previewOpen == null ? o.opened() : previewOpen);
+        for (var i = 2; i <= count; i++) {
+          extras[i] = gift(i);
+          row.appendChild(extras[i]);
+        }
+        land = places.land;
+        firstLeft = true;
+        gap = 48;
+        cats.push(o.walk(places.first, places.x, count > 1 ? track(0) : null, false));
+        if (opened) arrive();
+      }
+
+      scene = {
+        draw: draw, open: open, refresh: refresh, secret: secret, pet: pet,
+        finish: function () { if (jump) arrive(); },
+        list: function () {
+          return count ? { presents: count, open: opened, jumping: !!jump, frame: jump && jump.frame(),
+            secrets: { tracks: tracks.length > 0, comet: comet >= 0, garland: pulse >= 0 },
+            cats: cats.filter(Boolean).map(function (c) { return c.state(); }) } : null;
+        }
+      };
+      ctx.onLeave(function () {
+        if (media && media.removeEventListener) media.removeEventListener('change', skyMotion);
+        else if (media && media.removeListener) media.removeListener(skyMotion);
+        drop();
+        row.removeChild(sky);
+        scene = null;
+      });
+      if (media && media.addEventListener) media.addEventListener('change', skyMotion);
+      else if (media && media.addListener) media.addListener(skyMotion);
+      return function () { draw(false); };
+    }
+
+    function force(name, arg) {
+      if (name === 'snow' || name === 'solstice') {
+        if (arg) looks[name === 'snow' ? 'solstice' : 'snow'] = null;
+        looks[name] = arg == null ? null : !!arg;
+        apply();
+        return today[name];
+      }
+      if (name === 'tracks' || name === 'comet' || name === 'garland') {
+        off[name] = arg === false;
+        if (scene) scene.secret(name, arg !== false && arg !== null);
+        return !!scene;
+      }
+      if (name === 'presents') {
+        presents = arg == null ? null : Math.max(1, Math.min(8, Math.round(arg) || 1));
+        today = currentPlan();
+        if (scene) scene.draw(false);
+        return today.presents;
+      }
+      // Preview the jump as often as needed without writing to the device.
+      if (name === 'jump' && scene && today.bigPresent) {
+        if (arg === false) scene.finish();
+        else { scene.draw(true, false); return scene.open(false); }
+        return true;
+      }
+      if (name === 'open' && scene) { scene.draw(true, arg == null ? null : !!arg); return true; }
+      if (name === 'hats') {
+        hats = arg == null ? null : !!arg;
+        apply();
+        return today.hats;
+      }
+      if (name === 'tells') {
+        enabled = arg !== false;
+        tellVisibility();
+        return enabled;
+      }
+      if (name !== 'tell') return false;
+      if (arg === false) { eachClock(stop); return true; }
+      var target = typeof arg === 'string' ? { id: arg } : (arg || {});
+      return play(faces(target.id).filter(function (f) {
+        return f.visible && (!target.place || target.place === f.place);
+      })[0]);
+    }
+
+    function list() {
+      var states = {}, now = performance.now();
+      eachClock(function (c) {
+        var waiting = c.timer !== null;
+        states[c.id] = { waiting: waiting, playing: c.active && c.active.getAttribute('data-place'),
+          gapMs: c.gap, dueInMs: waiting ? Math.max(0, Math.ceil(c.due - now)) : c.remaining };
+      });
+      return {
+        clocks: states,
+        scene: scene && scene.list(),
+        hats: today.hats, enabled: enabled,
+        faces: faces().map(function (f) { return { id: f.id, place: f.place, visible: f.visible }; })
+      };
+    }
+
+    return {
+      update: function (s, after, quick) { season = s; previewAfter = after; fast = !!quick; apply(); },
+      pet: function () { if (scene) scene.pet(); },
+      dress: dress, enter: enter, syncTells: syncTells, calendar: calendar,
+      hooks: { plan: currentPlan, list: list, force: force }
+    };
+  }
+
+  return { plan: plan, floorPlan: floorPlan, create: create };
+})(AdventCore);
+</script>
 <script>/* ---- js/40-app.js ---- */
 /*
  * Coffee Advent - App: the shell, the router and the screens. (owner: APP)
@@ -10323,6 +11572,7 @@ if (typeof window !== 'undefined') {
  *   3 ui             the double-tap guard, toast, dialog, sheet, loading, offline, rating control ... (App.ui)
  *   4 backend        App.api: Backend calls with a busy counter and plain-words errors
  *   5 state + router App.state, App.go(), App.render(), the Back button (hash or google.script.history)
+ *   5a eggs          season input, cleanup and plain-page fallback
  *   6 shell          demo ribbon, header, the string of lights
  *   7 screens        App.screens.who / calendar / day
  *   8 day views      App.views.dayForm / dayLocked / dayReveal / daySealed
@@ -10710,7 +11960,22 @@ var App = (function () {
       var S = sprites();
       if (S && S.avatar && size) {
         try {
-          var canvas = S.avatar(id, { scale: scale, animate: opts.animate !== false && !flags.still, pose: pose });
+          var options = { scale: scale, animate: opts.animate !== false && !flags.still, pose: pose };
+          var canvas;
+          decorate(function () {
+            options.eggs = true;
+            canvas = S.avatar(id, options);
+            if (canvas) {
+              dressed.add(canvas);
+              eggs.dress(canvas, id, opts.tell);
+            }
+          });
+          if (eggsFailed) {
+            // A hat can fail after the portrait has already joined the clock.
+            if (canvas && canvas.stop) canvas.stop();
+            options.eggs = false;
+            canvas = S.avatar(id, options);
+          }
           if (canvas) {
             canvas.classList.add('spr');
             return canvas;
@@ -10723,7 +11988,7 @@ var App = (function () {
     // A face in a little frame. px is the size to fit into (a whole-number scale is chosen).
     face: function (id, px, opts) {
       opts = opts || {};
-      var inner = art.avatar(id, { pose: 'face', fit: px || 44, animate: false });
+      var inner = art.avatar(id, { pose: 'face', fit: px || 44, animate: false, tell: opts.tell });
       var box = h('span', { class: 'face' + (opts.waiting ? ' is-waiting' : ''), title: nameOf(id) }, inner);
       if (opts.tick) box.appendChild(h('span', { class: 'face__tick' }, art.icon('check', { px: 12 })));
       return box;
@@ -10784,7 +12049,8 @@ var App = (function () {
       var S = sprites();
       if (!S || !S.stroll) return null;
       try {
-        return S.stroll(el, which, { scale: (opts && opts.scale) || 2, x: opts && opts.x, animate: !reducedMotion(), tappable: !!(opts && opts.tappable) });
+        return S.stroll(el, which, { scale: (opts && opts.scale) || 2, x: opts && opts.x,
+          animate: !reducedMotion(), tappable: !!(opts && opts.tappable), track: opts && opts.track });
       } catch (e) {
         return null;
       }
@@ -10814,7 +12080,10 @@ var App = (function () {
     stopIn: function (el) {
       try {
         var list = el.querySelectorAll('canvas');
-        for (var i = 0; i < list.length; i++) if (typeof list[i].stop === 'function') list[i].stop();
+        for (var i = 0; i < list.length; i++) {
+          dressed.delete(list[i]);
+          if (typeof list[i].stop === 'function') list[i].stop();
+        }
       } catch (e) { /* they stop by themselves once off the page */ }
     },
 
@@ -11566,16 +12835,18 @@ var App = (function () {
         ev.stopPropagation();
         var quiet = !catQuiet();
         store.set('cats:quiet', quiet);
-        if (quiet) {
-          if (purr) { purr(); purr = null; }
-          stopBuzz();
-        }
-        paintSound();
+        if (quiet) stopBuzz();
+        pets.forEach(function (pet) { pet.syncSound(quiet); });
         catAnnounce(quiet ? 'Cat sounds off' : 'Cat sounds on');
         if (bubble) holdBubble(2600);
       } } });
       return b;
     }
+    // Both cats on the floor share the speaker setting.
+    p.syncSound = function (quiet) {
+      if (quiet && purr) { purr(); purr = null; }
+      paintSound();
+    };
     function paintSound() {
       if (!bubbleSound) return;
       var quiet = catQuiet();
@@ -11613,6 +12884,14 @@ var App = (function () {
       var vw = doc.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
       var gap = 4 * (o.scale || 2), cx = c.left + c.width / 2, head = c.top + c.height * 0.4;
       var boxes = controlBoxes(bubble);
+      if (o.place === 'calendar') {
+        pets.forEach(function (pet) {
+          if (pet === p) return;
+          boxes.push(pet.hit.getBoundingClientRect());
+          var other = pet.bubbleBox();
+          if (other) boxes.push(other);
+        });
+      }
       var top = stickyTop() + 2;
       function drawn(x, y, W, H) { return { left: x - 4, top: y - 4, right: x + W + 8, bottom: y + H + 4 }; }
       function free(r) {
@@ -11658,6 +12937,9 @@ var App = (function () {
       bubble.style.visibility = '';
       return '';
     }
+    p.bubbleBox = function () {
+      return bubble && !bubble.hidden ? bubble.getBoundingClientRect() : null;
+    };
     // say('meow!', ms): ms 0 keeps it up until said otherwise. Sound is allowed only while the
     // speaker to silence it is on screen with it (p.loud).
     function say(text, ms) {
@@ -11791,6 +13073,10 @@ var App = (function () {
       p.petting = true;
       swallowUntil = Infinity;
       catVisit.seen[which] = true;
+      if (o.place === 'calendar') {
+        decorate(function () { eggs.pet(); });
+        if (p.dead) return;                   // the plain floor replaced this cat
+      }
       if (p.sleeping) { say(words.sleep, 0); return; }        // he sleeps on, and likes it
       calm(true);
       react('purr', { loop: true });
@@ -12050,11 +13336,63 @@ var App = (function () {
   // in a row) a day's scores are asked for again while the server says they are still being worked out
   var hooks = { mapRun: null, pollMs: 12000, scoresPollMs: 2500, scoresTries: 8 };
 
+  // ---- 5a eggs. Keep the decorations' cleanup separate so we can leave
+  // them behind without leaving the screen or retrying a successful fetch.
+  // h() builds children first. A sibling can fail before any of the
+  // dressed faces in a row have reached the document.
+  var eggsFailed = false, eggCleanups = [], dressed = new Set();
+
+  function dropEggs() {
+    while (eggCleanups.length) {
+      try { eggCleanups.pop()(); } catch (e) { /* finish the other cleanups */ }
+    }
+    if (eggsFailed) dressed.forEach(function (face) {
+      face.removeAttribute('data-tell');
+      face.removeAttribute('data-place');
+      try { if (face.hat) face.hat(false); } catch (e) { /* keep the other faces */ }
+    });
+    dressed.clear();
+  }
+
+  function eggContext(ctx) {
+    return { alive: ctx.alive, onLeave: function (fn) { eggCleanups.push(fn); } };
+  }
+
+  function plainPage() {
+    dropEggs();
+    rootEl.classList.remove('is-snow-day', 'is-solstice', 'is-hat-day');
+    var lights = doc.querySelector('.lightstrip canvas');
+    try { if (lights && lights.weather) lights.weather(''); } catch (e) { /* no light strip */ }
+    if (current && current.plainFloor) current.plainFloor();
+  }
+
+  function decorate(fn, inTick, arg) {
+    if (eggsFailed) return;
+    try { return inTick ? fn(arg) : fn(); } catch (error) {
+      // A broken decoration stays off for this page load. Undo any work
+      // already visible in the shell, even when the season arrived late.
+      eggsFailed = true;
+      if (window.console && console.warn) console.warn('Decorations unavailable', error);
+      // Withdrawing the whole scene would splice the list under tick().
+      if (inTick) setTimeout(plainPage, 0);
+      else plainPage();
+    }
+  }
+
+  var eggs = decorate(function () { return AdventEggs.create(reducedMotion, decorate); });
+
+  function applySeason() {
+    decorate(function () {
+      eggs.update(data.season, isDemo() && params.eggsAfter === '1', params.fast === '1');
+    });
+  }
+
   function setWho(id) {
     id = validWho(id);
     if (id === state.who) return;
     state.who = id;
     data = { season: null, seasonAt: 0, days: {} };
+    applySeason();
     if (id) store.set('who', id);
     else store.remove('who');
   }
@@ -12067,6 +13405,7 @@ var App = (function () {
       if (who !== state.who) return season;
       data.season = season;
       data.seasonAt = Date.now();
+      applySeason();
       return season;
     });
   }
@@ -12270,7 +13609,9 @@ var App = (function () {
       alive: function () { return mine === renderCount; },
       onLeave: function (fn) { current.cleanups.push(fn); }
     };
+    ctx.onLeave(dropEggs);
     (App.screens[state.screen] || App.screens.calendar)(ctx);
+    decorate(function () { eggs.enter(eggContext(ctx)); });
   }
 
   /* ================================================================== 6 shell */
@@ -12394,6 +13735,7 @@ var App = (function () {
         // only the demo's own keys: a live draft on the same device stays exactly as it is
         store.keys('demo:').forEach(function (k) { store.remove(k); });
         data = { season: null, seasonAt: 0, days: {} };
+        applySeason();
         go({ screen: state.who ? 'calendar' : 'who' });
         ui.toast('Demo reset. Fresh pot.', { kind: 'ok' });
       });
@@ -12432,7 +13774,7 @@ var App = (function () {
         class: 'whochip', type: 'button', test: 'switch-who',
         'aria-label': 'You are ' + nameOf(state.who) + '. Tap to switch person.',
         on: { click: function () { switchPerson({ screen: state.screen, day: state.day }, false); } }
-      }, art.avatar(state.who, { pose: 'face', fit: 44, animate: false }), h('span', { class: 'whochip__name', text: nameOf(state.who) })));
+      }, art.avatar(state.who, { pose: 'face', fit: 44, animate: false, tell: 'chip' }), h('span', { class: 'whochip__name', text: nameOf(state.who) })));
     }
     measureShell();
   }
@@ -12455,7 +13797,7 @@ var App = (function () {
       differ ? 'Page build ' + page + ', server build ' + server + ': paste both files from the same build.' : 'build ' + (page || server));
   }
 
-  var linkAsked = false;                                   // "this link is Steven's, switch?" has been answered with yes
+  var linkAsked = false;                                   // the switch away from a personal link was confirmed
   var comeBack = null;                                     // { screen, day }: where "Stay as ..." on the who screen leads
   var carry = null;                                        // { from, day }: a draft that goes along if someone else is holding the phone
 
@@ -12516,7 +13858,7 @@ var App = (function () {
       }).then(function (yes) {
         if (!ctx.alive()) return;
         if (yes) { linkAsked = true; enterAs(p.id); }
-        else if (yes === false) enterAs(state.who);            // "Stay as Steven": back to where they were
+        else if (yes === false) enterAs(state.who);            // "Stay as ...": back to where they were
       });
     }
 
@@ -12689,34 +14031,61 @@ var App = (function () {
     el.classList.add('cal');
     var hero = h('div');
     var grid = h('div');
-    var scene = h('div', { class: 'calscene', hidden: true },
-      h('span', { class: 'calscene__tree', 'aria-hidden': 'true' }, art.icon('tree', { scale: 3 })),
-      h('span', { class: 'calscene__gift', 'aria-hidden': 'true' }, art.icon('gift', { scale: 2 })));
+    function newScene() {
+      return h('div', { class: 'calscene' },
+        h('span', { class: 'calscene__tree', 'aria-hidden': 'true' }, art.icon('tree', { scale: 3 })),
+        h('span', { class: 'calscene__gift', 'data-present': 1, 'aria-hidden': 'true' }, art.icon('gift', { scale: 2 })));
+    }
+    var scene = newScene();
+    var floor = h('div', { class: 'calfloor', hidden: true }, scene);
     // the season's scoreboard: standings, the map game, ratings (only days this person has sealed)
     var boardLink = ui.button('Scoreboard', { kind: 'quiet', block: true, icon: 'trophy', iconAfter: 'arrow-right', iconPx: 24, class: 'calboard', test: 'scoreboard-open', onClick: function () { go({ screen: 'season' }); } });
-    add(el, [hero, boardLink, grid, scene]);
+    add(el, [hero, boardLink, grid, floor]);
     var drawn = '';
-    var cat = null;
-    ctx.onLeave(function () { if (cat) cat.stop(); });
+    var presentKey = scoped('present-open');
+    var drawScene = decorate(function () {
+      return eggs.calendar(eggContext(ctx), floor, scene, {
+        h: h, walk: walk, drop: function () { catsDrop(scene); },
+        opened: function () { return !!store.get(presentKey); },
+        remember: function (which) {
+          store.set(presentKey, true);
+          armGuard();
+          catAnnounce(CAT_NAMES[which] + ' jumped out of the present!');
+        }
+      });
+    });
 
-    // one of the two cats, a different one each day, wanders along the floor under the doors
-    function drawScene(season) {
-      if (!art.has('tree')) return;
-      scene.hidden = false;
-      if (cat) return;
-      var which = season.today % 2 ? 'doc' : 'biz';
-      cat = art.stroll(scene, which, { scale: 2, x: 120, tappable: true });
-      // the cat himself is a button (the floor, the tree and the present are only scenery)
+    // Rebuild just this row in case a failed draw left a half-dressed
+    // tree or an extra parcel. Keep the original alternating stroll.
+    var plainCat = null;
+    function plainFloor() {
+      if (!drawn || !data.season || plainCat) return;
+      catsDrop(scene);
+      art.stopIn(floor);
+      clear(floor);
+      floor.classList.remove('calfloor--pile');
+      scene = newScene();
+      floor.appendChild(scene);
+      floor.hidden = !art.has('tree');
+      if (!floor.hidden) plainCat = walk(data.season.today % 2 ? 'doc' : 'biz', 120, null, false);
+    }
+    current.plainFloor = plainFloor;
+    ctx.onLeave(function () { if (plainCat) plainCat.stop(); });
+
+    // The second cat gets exactly the same touch, keyboard and sound rules.
+    function walk(which, x, track, second) {
+      var cat = art.stroll(scene, which, { scale: 2, x: x, tappable: true, track: track });
       if (cat && cat.el && cat.react) {
         cat.el.classList.add('catpet');
         cat.el.removeAttribute('aria-hidden');
         cat.el.setAttribute('role', 'button');
         cat.el.setAttribute('tabindex', '0');
         cat.el.setAttribute('aria-label', 'Pet ' + CAT_NAMES[which]);
-        cat.el.setAttribute('data-test', 'cat-stroll');
+        cat.el.setAttribute('data-test', second ? 'cat-stroll-2' : 'cat-stroll');
         cat.el.setAttribute('data-cat', which);
-        catPet({ which: which, place: 'calendar', hit: cat.el, sprite: cat, scale: 2, fxAfter: scene });
+        catPet({ which: which, place: 'calendar', hit: cat.el, sprite: cat, scale: 2, fxAfter: floor });
       }
+      return cat;
     }
 
     // A sealed day with chat that has not been read opens straight at the chat.
@@ -12837,7 +14206,8 @@ var App = (function () {
       drawn = key;
       drawHero(season);
       var todayCell = drawGrid(season);
-      drawScene(season);
+      if (eggsFailed || !drawScene) plainFloor();
+      else decorate(drawScene);
       showToday(todayCell);
     }
 
@@ -12941,6 +14311,8 @@ var App = (function () {
       };
       if (extra) for (var k in extra) vctx[k] = extra[k];
       view = viewFn(body, vctx) || null;
+      // The sealed view adds a notes face for everyone, even those still sipping.
+      decorate(function () { eggs.syncTells(); });
       return view;
     }
     ctx.onLeave(function () {
@@ -14035,7 +15407,7 @@ var App = (function () {
       if (e.guess && e.guess.process) guessBits.push(processVerdict(e.guess.process, d.reveal));
       return h('article', { class: 'card entry' + (isMe ? ' entry--me' : ''), test: 'entry-' + e.who },
         h('div', { class: 'entry__head' },
-          art.face(e.who, 44),
+          art.face(e.who, 44, { tell: 'notes' }),
           h('div', { class: 'entry__who' },
             h('span', { class: 'entry__name', text: nameOf(e.who) }),
             isMe ? h('span', { class: 'badge badge--gold', text: 'YOU' }) : null),
@@ -14073,7 +15445,7 @@ var App = (function () {
       }
       if (waiting.length) {
         list.appendChild(h('div', { class: 'card entry entry--waiting', test: 'still-sipping' },
-          h('div', { class: 'entry__waitfaces' }, waiting.map(function (p) { return art.face(p.id, 44, { waiting: true }); })),
+          h('div', { class: 'entry__waitfaces' }, waiting.map(function (p) { return art.face(p.id, 44, { waiting: true, tell: 'notes' }); })),
           h('div', { class: 'grow' },
             h('div', { class: 'entry__name', text: 'Still sipping' }),
             h('div', { class: 'entry__meta', text: joinWords(waiting.map(function (p) { return p.name; })) }))));
@@ -14209,11 +15581,12 @@ var App = (function () {
       return h('div', {
         class: 'msg' + (isMine ? ' is-mine' : '') + (st ? ' is-' + st : '') + (opts.fresh ? ' is-new' : ''),
         test: 'message', 'data-who': m.who
-      }, isMine ? null : art.face(m.who, 44), body);
+      }, isMine ? null : art.face(m.who, 44, { tell: 'chat' }), body);
     }
     function drawThread(added) {
       var fresh = {};
       (added || []).forEach(function (m) { if (m.who !== who) fresh[m.id] = true; });
+      art.stopIn(thread);
       clear(thread);
       lastNode = null;
       if (!messages.length && !ghosts.length) {
@@ -14681,9 +16054,9 @@ var App = (function () {
       return h('div', { class: 'scorehow', test: 'score-how' }, toggle, body);
     }
 
-    function personRow(r, res, top, tied) {
+    function personRow(r, res, top) {
       var isMe = r.who === who;
-      var isTop = res.winner === r.who || (res.winner === 'tie' && tied);
+      var isTop = res.winner === r.who || (res.winner === 'tie' && sameKey(r, top));
       var matched = (r.matched || []).filter(Boolean);
       var counted = matched.filter(function (m) { return creditOf(m) > 0; });   // a pair with no credit is not a match: left out
       var pairs;
@@ -14709,7 +16082,7 @@ var App = (function () {
       }
       return h('li', { class: 'scorerow' + (isMe ? ' is-me' : '') + (isTop ? ' is-top' : ''), test: 'score-row', 'data-who': r.who, 'data-me': isMe ? 'yes' : null, 'data-score': typeof r.score === 'number' ? String(r.score) : null },
         h('div', { class: 'scorerow__head' },
-          art.face(r.who, 44),
+          art.face(r.who, 44, { tell: 'score' }),
           h('div', { class: 'scorerow__who' },
             h('span', { class: 'scorerow__name', text: nameOf(r.who) }),
             isMe ? h('span', { class: 'badge badge--gold', test: 'score-me', text: 'YOU' }) : null,
@@ -14753,7 +16126,7 @@ var App = (function () {
               (top.who === who ? 'yours' : nameOf(top.who) + '\'s') + ' were the closer matches, so the day goes to ' + (top.who === who ? 'you' : nameOf(top.who)) + '.' })));
         }
         panel.appendChild(h('ol', { class: 'scorelist', test: 'score-list' },
-          ranking.map(function (r) { return personRow(r, res, top, sameKey(r, top)); })));
+          ranking.map(function (r) { return personRow(r, res, top); })));
         var extras = [];
         var rare = (res.rarest || [])[0];
         if (rare && personById(rare.who)) {
@@ -14852,7 +16225,7 @@ var App = (function () {
     function boardRow(id, rank, subText, stats, test) {
       return h('li', { class: 'boardrow' + (id === who ? ' is-me' : ''), test: test, 'data-who': id },
         rank ? h('span', { class: 'boardrow__rank', text: String(rank) }) : null,
-        art.face(id, 44),
+        art.face(id, 44, { tell: 'board' }),
         h('div', { class: 'boardrow__who' },
           h('div', { class: 'boardrow__name' }, h('span', { text: nameOf(id) }), youBadge(id)),
           subText ? h('div', { class: 'boardrow__sub', text: subText }) : null),
@@ -15028,11 +16401,9 @@ var App = (function () {
       var on = s.status === 'ready';
       var parts = on ? [standings(s), mapPoints(s), rareNotes(s), ratings(s), twins(s)] : [mapPoints(s), ratings(s)];
       parts = parts.filter(Boolean);
-      if (!counted.length || !parts.length) {
-        body.appendChild(emptyPanel());
-        return;
-      }
-      add(body, parts);
+      if (!counted.length || !parts.length) body.appendChild(emptyPanel());
+      else add(body, parts);
+      decorate(function () { eggs.syncTells(); });
     }
 
     function load() {
@@ -15147,6 +16518,7 @@ var App = (function () {
     // ms until a tap on the spot of the last tap is taken at face value again (see THE DOUBLE-TAP GUARD)
     guardLeft: guardLeft,
     routeMode: function () { return routeMode; },
+    eggs: eggs && eggs.hooks,
     // the cats (see THE CATS): list() what each one on the page is doing, synth (wrap synth.play to
     // hear what would be played), force('rare' | 'gift' | a move such as 'hop') for the next tap,
     // visit() what this visit has seen
